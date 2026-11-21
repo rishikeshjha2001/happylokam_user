@@ -53,6 +53,12 @@ import {
   Music,
   Bed,
   XCircle,
+  Camera,
+  Video,
+  Flower2,
+  Palette,
+  Flame,
+  Layers,
 } from 'lucide-react-native';
 import RoomDatabase from '../services/roomDatabase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -100,6 +106,18 @@ function formatSelectedDateHuman(dateStr: string): string {
   }
 }
 
+export function normalizeCategory(cat: string = ''): 'VENUE' | 'CATERING' | 'PHOTOGRAPHY' | 'DJ_MUSIC' | 'DECORATION' | 'MAKEUP' | 'PRIEST_PANDIT' | 'OTHER' {
+  const c = cat.toUpperCase();
+  if (c.includes('VENUE') || c.includes('BANQUET') || c.includes('HALL') || c.includes('RESORT') || c.includes('LAWN')) return 'VENUE';
+  if (c.includes('CATER') || c.includes('BUFFET') || c.includes('FOOD')) return 'CATERING';
+  if (c.includes('PHOTO') || c.includes('CINEMA') || c.includes('VIDEO')) return 'PHOTOGRAPHY';
+  if (c.includes('DJ') || c.includes('MUSIC') || c.includes('SOUND') || c.includes('AUDIO')) return 'DJ_MUSIC';
+  if (c.includes('DECOR') || c.includes('FLORAL') || c.includes('MANDAP') || c.includes('STAGE')) return 'DECORATION';
+  if (c.includes('MAKEUP') || c.includes('BEAUTY') || c.includes('MEHENDI') || c.includes('MEHNDI')) return 'MAKEUP';
+  if (c.includes('PRIEST') || c.includes('PANDIT') || c.includes('PUJA') || c.includes('PUROHIT')) return 'PRIEST_PANDIT';
+  return 'OTHER';
+}
+
 export default function ItemDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -140,6 +158,21 @@ export default function ItemDetailScreen() {
   const [customPlatesEnabled, setCustomPlatesEnabled] = useState(false);
   const [selectedCelebration, setSelectedCelebration] = useState<string>('WEDDING');
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+
+  // Category-Specific User Customizations & Add-on Selections
+  const [selectedPhotoDeliverables, setSelectedPhotoDeliverables] = useState<string[]>(['4K_TEASER', 'ALBUM', 'DRONE']);
+  const [djFxPyroSelected, setDjFxPyroSelected] = useState(false);
+  const [djFxDryIceSelected, setDjFxDryIceSelected] = useState(false);
+  const [djFxDholSelected, setDjFxDholSelected] = useState(false);
+  const [djFxLedFloorSelected, setDjFxLedFloorSelected] = useState(false);
+  const [decorCustomNeonText, setDecorCustomNeonText] = useState('');
+  const [decorFreshFlowerUpgrade, setDecorFreshFlowerUpgrade] = useState(false);
+  const [bridalMakeupType, setBridalMakeupType] = useState<'HD' | 'AIRBRUSH'>('HD');
+  const [makeupDoorstepOpted, setMakeupDoorstepOpted] = useState(true);
+  const [familyMembersMakeupCount, setFamilyMembersMakeupCount] = useState(0);
+  const [selectedPanditCeremony, setSelectedPanditCeremony] = useState('Vivah Sanskar (Wedding)');
+  const [panditMuhuratTime, setPanditMuhuratTime] = useState('11:00 AM');
+  const [panditHawanKitOpted, setPanditHawanKitOpted] = useState(true);
 
   // Celebration Date Picker Modal State
   const [calendarModalVisible, setCalendarModalVisible] = useState(false);
@@ -501,21 +534,63 @@ export default function ItemDetailScreen() {
     .filter((a) => selectedAddons.includes(a.id))
     .reduce((sum, a) => sum + Number(a.price), 0);
 
-  // Subtotal calculation
+  const normalizedCat = normalizeCategory(item.category || item.type || '');
+  const isVenue = normalizedCat === 'VENUE';
+  const isCatering = normalizedCat === 'CATERING';
+  const isPhoto = normalizedCat === 'PHOTOGRAPHY';
+  const isDJ = normalizedCat === 'DJ_MUSIC';
+  const isDecor = normalizedCat === 'DECORATION';
+  const isMakeup = normalizedCat === 'MAKEUP';
+  const isPandit = normalizedCat === 'PRIEST_PANDIT';
+  const isOther = !isVenue && !isCatering && !isPhoto && !isDJ && !isDecor && !isMakeup && !isPandit;
+
+  const policyMeta = item.amenitiesPolicy || {};
+  const specialFx = policyMeta.specialFxRates || {};
+  const djFxSubtotal = (djFxPyroSelected ? Number(specialFx.coldPyroPrice || 4000) : 0) +
+                       (djFxDryIceSelected ? Number(specialFx.dryIcePrice || 5000) : 0) +
+                       (djFxDholSelected ? Number(specialFx.dholTeamPrice || 5000) : 0) +
+                       (djFxLedFloorSelected ? Number(specialFx.ledFloorPrice || 12000) : 0);
+
+  const decorUpgradeSubtotal = decorFreshFlowerUpgrade ? 8000 : 0;
+
+  const familyMakeupRate = Number(policyMeta.familyMakeupRatePerPerson || 2500);
+  const airbrushUpgradeFee = bridalMakeupType === 'AIRBRUSH' ? 5000 : 0;
+  const makeupFamilySubtotal = familyMembersMakeupCount * familyMakeupRate;
+
+  const hawanKitFee = panditHawanKitOpted ? Number(policyMeta.hawanSamagriPrice || 2500) : 0;
+
+  // Subtotal calculation per category
   const totalPlatesCount = vegPlatesCount + nonVegPlatesCount;
   const hallSubtotal = hallRate * bookingDays;
-  const vegPlatesSubtotal = hasPerPlate ? vegPlateRate * vegPlatesCount : 0;
-  const nonVegPlatesSubtotal = hasPerPlate ? nonVegPlateRate * nonVegPlatesCount : 0;
-  const platesSubtotal = vegPlatesSubtotal + nonVegPlatesSubtotal;
+  const vegPlatesSubtotal = vegPlateRate * vegPlatesCount;
+  const nonVegPlatesSubtotal = nonVegPlateRate * nonVegPlatesCount;
+  const platesSubtotal = (hasPerPlate || isCatering) ? (vegPlatesSubtotal + nonVegPlatesSubtotal) : 0;
   const guestSubtotal = hasPerGuest ? guestRate * guestCount : 0;
 
-  const calculatedBase = isTicket
-    ? basePriceNum
-    : (hasPerPlate || hasPerGuest || hasBaseHall
-        ? hallSubtotal + platesSubtotal + guestSubtotal + addOnsSubtotal
-        : (isPerPerson
-            ? basePriceNum * guestCount * bookingDays + addOnsSubtotal
-            : basePriceNum * bookingDays + addOnsSubtotal));
+  let calculatedBase = 0;
+  if (isTicket) {
+    calculatedBase = basePriceNum;
+  } else if (isVenue) {
+    calculatedBase = hallSubtotal + platesSubtotal + guestSubtotal + addOnsSubtotal;
+  } else if (isCatering) {
+    calculatedBase = platesSubtotal + addOnsSubtotal;
+  } else if (isPhoto) {
+    calculatedBase = basePriceNum * bookingDays + addOnsSubtotal;
+  } else if (isDJ) {
+    calculatedBase = basePriceNum * bookingDays + djFxSubtotal + addOnsSubtotal;
+  } else if (isDecor) {
+    calculatedBase = basePriceNum * bookingDays + decorUpgradeSubtotal + addOnsSubtotal;
+  } else if (isMakeup) {
+    calculatedBase = (basePriceNum + airbrushUpgradeFee) + makeupFamilySubtotal + addOnsSubtotal;
+  } else if (isPandit) {
+    calculatedBase = basePriceNum + hawanKitFee + addOnsSubtotal;
+  } else {
+    calculatedBase = (hasPerPlate || hasPerGuest || hasBaseHall)
+      ? hallSubtotal + platesSubtotal + guestSubtotal + addOnsSubtotal
+      : (isPerPerson
+          ? basePriceNum * guestCount * bookingDays + addOnsSubtotal
+          : basePriceNum * bookingDays + addOnsSubtotal);
+  }
 
   // Razorpay 2% Commission + 18% GST on that 2% Commission
   const razorpayCommission = Math.round(calculatedBase * 0.02 * 100) / 100;
@@ -607,14 +682,20 @@ export default function ItemDetailScreen() {
       return;
     }
 
-    // 3. Guest Capacity Check (for non-tickets)
-    if (!isTicket) {
+    // 3. Guest Capacity & Order Check
+    if (isVenue) {
       if (guestCount < minGuestsAllowed) {
         Alert.alert('Minimum Guests', `This venue requires a minimum of ${minGuestsAllowed} guests.`);
         return;
       }
       if (guestCount > maxGuestsAllowed) {
         Alert.alert('Capacity Exceeded', `This venue can accommodate up to ${maxGuestsAllowed} guests maximum.`);
+        return;
+      }
+    } else if (isCatering) {
+      const minCatering = Number(policyMeta.minDiningGuests || item.minGuests || 50);
+      if (totalPlatesCount < minCatering) {
+        Alert.alert('Minimum Dining Plates', `Catering order requires a minimum of ${minCatering} total plates (Veg + Non-Veg). Currently selected: ${totalPlatesCount} plates.`);
         return;
       }
     }
@@ -632,14 +713,38 @@ export default function ItemDetailScreen() {
 
     setPaying(true);
     try {
-      const numGuests = guestCount || 1;
-      const numPlates = hasPerPlate ? totalPlatesCount : 0;
+      const numGuests = isVenue ? (guestCount || 1) : (isCatering ? totalPlatesCount : 1);
+      const numPlates = (hasPerPlate || isCatering) ? totalPlatesCount : 0;
       const numDays = bookingDays || 1;
       const selectedAddonObjects = availableAddonsList.filter((a) => selectedAddons.includes(a.id));
       const addonsNote = selectedAddonObjects.length > 0 ? ` • Add-ons: ${selectedAddonObjects.map((a) => a.name).join(', ')}` : '';
-      const dynamicNotes = isTicket
-        ? 'Mobile Ticket Pass'
-        : `Celebration: ${selectedCelebration} (${numDays} Day${numDays > 1 ? 's' : ''}${hasPerPlate ? ` • ${vegPlatesCount} Veg + ${nonVegPlatesCount} Non-Veg Plates` : ` • ${numGuests} Guests`}${addonsNote})`;
+
+      let dynamicNotes = '';
+      if (isTicket) {
+        dynamicNotes = 'Mobile Ticket Pass';
+      } else if (isVenue) {
+        dynamicNotes = `Venue: ${selectedCelebration} (${numDays} Day${numDays > 1 ? 's' : ''} • ${guestCount} Guests • ${vegPlatesCount} Veg + ${nonVegPlatesCount} Non-Veg Plates${addonsNote})`;
+      } else if (isCatering) {
+        dynamicNotes = `Catering: ${vegPlatesCount} Veg + ${nonVegPlatesCount} Non-Veg Plates (Total: ${totalPlatesCount} Dining Plates)${addonsNote}`;
+      } else if (isPhoto) {
+        dynamicNotes = `Photography & Cinema: ${numDays} Day Coverage${addonsNote}`;
+      } else if (isDJ) {
+        const fxList = [
+          djFxPyroSelected ? 'Cold Pyro Sparklers' : '',
+          djFxDryIceSelected ? 'Dry Ice Cloud Fog' : '',
+          djFxDholSelected ? 'Live Dhol Duo' : '',
+          djFxLedFloorSelected ? 'LED Dance Floor' : '',
+        ].filter(Boolean).join(', ');
+        dynamicNotes = `DJ & Sound: ${numDays} Day Setup${fxList ? ` • FX: ${fxList}` : ''}${addonsNote}`;
+      } else if (isDecor) {
+        dynamicNotes = `Theme Decor: ${decorFreshFlowerUpgrade ? 'Fresh Flower Luxury Upgrade' : 'Standard Theme'}${decorCustomNeonText ? ` • Neon Sign: "${decorCustomNeonText}"` : ''}${addonsNote}`;
+      } else if (isMakeup) {
+        dynamicNotes = `Makeup: ${bridalMakeupType === 'AIRBRUSH' ? 'Airbrush Luxury Bridal' : 'HD Bridal Makeup'} (${makeupDoorstepOpted ? 'Doorstep/Venue' : 'Studio'})${familyMembersMakeupCount > 0 ? ` + ${familyMembersMakeupCount} Family Guest Makeup` : ''}${addonsNote}`;
+      } else if (isPandit) {
+        dynamicNotes = `Vedic Priest: ${selectedPanditCeremony} (Muhurat: ${panditMuhuratTime})${panditHawanKitOpted ? ' • Hawan Samagri Kit Included' : ''}${addonsNote}`;
+      } else {
+        dynamicNotes = `Celebration Service: ${selectedCelebration} (${numDays} Days)${addonsNote}`;
+      }
 
       // Call backend bookSectionItem
       const bookingResult = await bookSectionItem(item.id, {
@@ -1247,118 +1352,85 @@ export default function ItemDetailScreen() {
                 </View>
               </View>
 
-              {/* Guest Attendance Section */}
-              <View style={styles.sectionBlock}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <Text style={styles.sectionTitle}>Guest Attendance</Text>
-                  <Text style={styles.capacityBadge}>
-                    Capacity: {minGuestsAllowed} - {maxGuestsAllowed} Guests
-                  </Text>
-                </View>
+              {/* ---------------------------------------------------- */}
+              {/* CATEGORY-ADAPTIVE BOOKING FORM SECTIONS              */}
+              {/* ---------------------------------------------------- */}
 
-                <View style={styles.guestPickerCard}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.guestPickerLabel}>Expected Guests</Text>
-                    <Text style={styles.guestPickerSub}>Allowed: {minGuestsAllowed} to {maxGuestsAllowed}</Text>
-                  </View>
-                  <View style={styles.guestCounterRow}>
-                    <TouchableOpacity
-                      style={styles.counterBtn}
-                      onPress={() => setGuestCount(Math.max(minGuestsAllowed, guestCount - 25))}
-                    >
-                      <Minus size={16} color="#0f172a" />
-                    </TouchableOpacity>
-                    <TextInput
-                      style={styles.guestInput}
-                      keyboardType="numeric"
-                      value={String(guestCount)}
-                      onChangeText={(val) => {
-                        const parsed = parseInt(val.replace(/\D/g, ''), 10);
-                        if (!isNaN(parsed)) setGuestCount(Math.min(maxGuestsAllowed, Math.max(1, parsed)));
-                      }}
-                    />
-                    <TouchableOpacity
-                      style={styles.counterBtn}
-                      onPress={() => setGuestCount(Math.min(maxGuestsAllowed, guestCount + 25))}
-                    >
-                      <Plus size={16} color="#0f172a" />
-                    </TouchableOpacity>
-                  </View>
-                </View>
+              {/* 1. VENUE SPECIFIC: Guest Attendance + Plates */}
+              {isVenue && (
+                <>
+                  <View style={styles.sectionBlock}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <Text style={styles.sectionTitle}>Guest Attendance</Text>
+                      <Text style={styles.capacityBadge}>
+                        Capacity: {minGuestsAllowed} - {maxGuestsAllowed} Guests
+                      </Text>
+                    </View>
 
-                <View style={styles.quickChipsRow}>
-                  {(() => {
-                    const preset = [50, 100, 250, 500, 800].filter((count) => count >= minGuestsAllowed && count <= maxGuestsAllowed);
-                    const list = preset.length > 0 ? preset : Array.from(new Set([minGuestsAllowed, Math.round((minGuestsAllowed + maxGuestsAllowed) / 2), maxGuestsAllowed]));
-                    return list.map((count) => (
-                      <TouchableOpacity
-                        key={count}
-                        style={[styles.quickChip, guestCount === count && styles.quickChipActive]}
-                        onPress={() => setGuestCount(count)}
-                      >
-                        <Text style={[styles.quickChipText, guestCount === count && styles.quickChipTextActive]}>
-                          {count} Guests
-                        </Text>
-                      </TouchableOpacity>
-                    ));
-                  })()}
-                </View>
-              </View>
-
-              {/* Custom Plates & Catering Section */}
-              <View style={styles.sectionBlock}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Utensils size={18} color="#e11d48" />
-                    <Text style={styles.sectionTitle}>Plates & Food Catering</Text>
-                  </View>
-                  <Text style={styles.capacityBadge}>
-                    Veg ₹{vegPlateRate} • Non-Veg ₹{nonVegPlateRate}
-                  </Text>
-                </View>
-
-                {/* Option to toggle custom plates if not default per plate */}
-                {!hasDefaultPerPlate && (
-                  <TouchableOpacity
-                    style={[
-                      styles.togglePlatesCard,
-                      customPlatesEnabled && styles.togglePlatesCardActive,
-                    ]}
-                    onPress={() => {
-                      setCustomPlatesEnabled(!customPlatesEnabled);
-                      if (!customPlatesEnabled && totalPlatesCount <= 0) {
-                        const half = Math.round(guestCount / 2);
-                        setVegPlatesCount(half);
-                        setNonVegPlatesCount(guestCount - half);
-                      }
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                      <View style={[styles.toggleCheckbox, customPlatesEnabled && styles.toggleCheckboxActive]}>
-                        {customPlatesEnabled && <Check size={14} color="#ffffff" strokeWidth={3} />}
-                      </View>
+                    <View style={styles.guestPickerCard}>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.togglePlatesTitle}>
-                          {customPlatesEnabled ? 'Catering Plates Included' : '+ Add Food Catering Plates'}
-                        </Text>
-                        <Text style={styles.togglePlatesSub}>
-                          Pure Veg ₹{vegPlateRate}/plate • Non-Veg ₹{nonVegPlateRate}/plate • Verified Hygiene
-                        </Text>
+                        <Text style={styles.guestPickerLabel}>Expected Guests</Text>
+                        <Text style={styles.guestPickerSub}>Allowed: {minGuestsAllowed} to {maxGuestsAllowed}</Text>
+                      </View>
+                      <View style={styles.guestCounterRow}>
+                        <TouchableOpacity
+                          style={styles.counterBtn}
+                          onPress={() => setGuestCount(Math.max(minGuestsAllowed, guestCount - 25))}
+                        >
+                          <Minus size={16} color="#0f172a" />
+                        </TouchableOpacity>
+                        <TextInput
+                          style={styles.guestInput}
+                          keyboardType="numeric"
+                          value={String(guestCount)}
+                          onChangeText={(val) => {
+                            const parsed = parseInt(val.replace(/\D/g, ''), 10);
+                            if (!isNaN(parsed)) setGuestCount(Math.min(maxGuestsAllowed, Math.max(1, parsed)));
+                          }}
+                        />
+                        <TouchableOpacity
+                          style={styles.counterBtn}
+                          onPress={() => setGuestCount(Math.min(maxGuestsAllowed, guestCount + 25))}
+                        >
+                          <Plus size={16} color="#0f172a" />
+                        </TouchableOpacity>
                       </View>
                     </View>
-                  </TouchableOpacity>
-                )}
 
-                {/* Custom Plates Counter & Steppers */}
-                {hasPerPlate && (
-                  <>
-                    {/* Pure Veg Plates Stepper */}
+                    <View style={styles.quickChipsRow}>
+                      {(() => {
+                        const preset = [50, 100, 250, 500, 800].filter((count) => count >= minGuestsAllowed && count <= maxGuestsAllowed);
+                        const list = preset.length > 0 ? preset : Array.from(new Set([minGuestsAllowed, Math.round((minGuestsAllowed + maxGuestsAllowed) / 2), maxGuestsAllowed]));
+                        return list.map((count) => (
+                          <TouchableOpacity
+                            key={count}
+                            style={[styles.quickChip, guestCount === count && styles.quickChipActive]}
+                            onPress={() => setGuestCount(count)}
+                          >
+                            <Text style={[styles.quickChipText, guestCount === count && styles.quickChipTextActive]}>
+                              {count} Guests
+                            </Text>
+                          </TouchableOpacity>
+                        ));
+                      })()}
+                    </View>
+                  </View>
+
+                  {/* Plates & Food Catering */}
+                  <View style={styles.sectionBlock}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Utensils size={18} color="#e11d48" />
+                        <Text style={styles.sectionTitle}>Plates & Food Catering</Text>
+                      </View>
+                      <Text style={styles.capacityBadge}>
+                        Veg ₹{vegPlateRate} • Non-Veg ₹{nonVegPlateRate}
+                      </Text>
+                    </View>
+
                     <View style={[styles.guestPickerCard, { borderLeftWidth: 4, borderLeftColor: '#10b981' }]}>
                       <View style={{ flex: 1 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Text style={[styles.guestPickerLabel, { color: '#047857' }]}>🟢 Pure Veg Plates</Text>
-                        </View>
+                        <Text style={[styles.guestPickerLabel, { color: '#047857' }]}>🟢 Pure Veg Plates</Text>
                         <Text style={styles.guestPickerSub}>
                           Rate: ₹{vegPlateRate} × {vegPlatesCount} = ₹{(vegPlateRate * vegPlatesCount).toLocaleString('en-IN')}
                         </Text>
@@ -1388,12 +1460,9 @@ export default function ItemDetailScreen() {
                       </View>
                     </View>
 
-                    {/* Non-Veg Plates Stepper */}
                     <View style={[styles.guestPickerCard, { borderLeftWidth: 4, borderLeftColor: '#ef4444', marginTop: 10 }]}>
                       <View style={{ flex: 1 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                          <Text style={[styles.guestPickerLabel, { color: '#b91c1c' }]}>🔴 Non-Veg Plates</Text>
-                        </View>
+                        <Text style={[styles.guestPickerLabel, { color: '#b91c1c' }]}>🔴 Non-Veg Plates</Text>
                         <Text style={styles.guestPickerSub}>
                           Rate: ₹{nonVegPlateRate} × {nonVegPlatesCount} = ₹{(nonVegPlateRate * nonVegPlatesCount).toLocaleString('en-IN')}
                         </Text>
@@ -1423,7 +1492,6 @@ export default function ItemDetailScreen() {
                       </View>
                     </View>
 
-                    {/* Combined Plates Summary Banner */}
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc', padding: 10, borderRadius: 8, marginTop: 8, borderWidth: 1, borderColor: '#e2e8f0' }}>
                       <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155' }}>
                         Total Plates: <Text style={{ color: '#0f172a', fontWeight: '900' }}>{totalPlatesCount}</Text> ({vegPlatesCount} Veg + {nonVegPlatesCount} Non-Veg)
@@ -1432,48 +1500,404 @@ export default function ItemDetailScreen() {
                         ₹{platesSubtotal.toLocaleString('en-IN')}
                       </Text>
                     </View>
+                  </View>
+                </>
+              )}
 
-                    {/* Quick Preset Plates Chips */}
-                    <View style={styles.quickChipsRow}>
+              {/* 2. CATERING SPECIFIC: Plates + Dining Setups */}
+              {isCatering && (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Utensils size={18} color="#e11d48" />
+                      <Text style={styles.sectionTitle}>Catering Plates Order</Text>
+                    </View>
+                    <Text style={styles.capacityBadge}>
+                      Min Order: {Number(policyMeta.minDiningGuests || item.minGuests || 50)} Plates
+                    </Text>
+                  </View>
+
+                  <View style={[styles.guestPickerCard, { borderLeftWidth: 4, borderLeftColor: '#10b981' }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.guestPickerLabel, { color: '#047857' }]}>🟢 Pure Veg Plates</Text>
+                      <Text style={styles.guestPickerSub}>
+                        ₹{vegPlateRate}/plate × {vegPlatesCount} = ₹{(vegPlateRate * vegPlatesCount).toLocaleString('en-IN')}
+                      </Text>
+                    </View>
+                    <View style={styles.guestCounterRow}>
                       <TouchableOpacity
-                        style={[styles.quickChip, { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }]}
-                        onPress={() => {
-                          setVegPlatesCount(guestCount);
-                          setNonVegPlatesCount(0);
-                        }}
+                        style={styles.counterBtn}
+                        onPress={() => setVegPlatesCount(Math.max(0, vegPlatesCount - 25))}
                       >
-                        <Text style={[styles.quickChipText, { color: '#16a34a', fontWeight: '700' }]}>
-                          100% Veg ({guestCount})
-                        </Text>
+                        <Minus size={16} color="#0f172a" />
                       </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.quickChip, { backgroundColor: '#fef2f2', borderColor: '#fecaca' }]}
-                        onPress={() => {
-                          const half = Math.round(guestCount / 2);
-                          setVegPlatesCount(half);
-                          setNonVegPlatesCount(guestCount - half);
+                      <TextInput
+                        style={styles.guestInput}
+                        keyboardType="numeric"
+                        value={String(vegPlatesCount)}
+                        onChangeText={(val) => {
+                          const parsed = parseInt(val.replace(/\D/g, ''), 10);
+                          setVegPlatesCount(isNaN(parsed) ? 0 : parsed);
                         }}
-                      >
-                        <Text style={[styles.quickChipText, { color: '#dc2626', fontWeight: '700' }]}>
-                          50/50 Split
-                        </Text>
-                      </TouchableOpacity>
+                      />
                       <TouchableOpacity
-                        style={[styles.quickChip, { backgroundColor: '#fff1f2', borderColor: '#fecdd3' }]}
-                        onPress={() => {
-                          const vegPortion = Math.round(guestCount * 0.7);
-                          setVegPlatesCount(vegPortion);
-                          setNonVegPlatesCount(guestCount - vegPortion);
-                        }}
+                        style={styles.counterBtn}
+                        onPress={() => setVegPlatesCount(vegPlatesCount + 25)}
                       >
-                        <Text style={[styles.quickChipText, { color: '#e11d48', fontWeight: '800' }]}>
-                          70% Veg / 30% Non-Veg
-                        </Text>
+                        <Plus size={16} color="#0f172a" />
                       </TouchableOpacity>
                     </View>
-                  </>
-                )}
-              </View>
+                  </View>
+
+                  <View style={[styles.guestPickerCard, { borderLeftWidth: 4, borderLeftColor: '#ef4444', marginTop: 10 }]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.guestPickerLabel, { color: '#b91c1c' }]}>🔴 Non-Veg Plates</Text>
+                      <Text style={styles.guestPickerSub}>
+                        ₹{nonVegPlateRate}/plate × {nonVegPlatesCount} = ₹{(nonVegPlateRate * nonVegPlatesCount).toLocaleString('en-IN')}
+                      </Text>
+                    </View>
+                    <View style={styles.guestCounterRow}>
+                      <TouchableOpacity
+                        style={styles.counterBtn}
+                        onPress={() => setNonVegPlatesCount(Math.max(0, nonVegPlatesCount - 25))}
+                      >
+                        <Minus size={16} color="#0f172a" />
+                      </TouchableOpacity>
+                      <TextInput
+                        style={styles.guestInput}
+                        keyboardType="numeric"
+                        value={String(nonVegPlatesCount)}
+                        onChangeText={(val) => {
+                          const parsed = parseInt(val.replace(/\D/g, ''), 10);
+                          setNonVegPlatesCount(isNaN(parsed) ? 0 : parsed);
+                        }}
+                      />
+                      <TouchableOpacity
+                        style={styles.counterBtn}
+                        onPress={() => setNonVegPlatesCount(nonVegPlatesCount + 25)}
+                      >
+                        <Plus size={16} color="#0f172a" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f0fdf4', padding: 12, borderRadius: 10, marginTop: 8, borderWidth: 1, borderColor: '#bbf7d0' }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#166534' }}>
+                      Dining Plates Total: <Text style={{ fontWeight: '900' }}>{totalPlatesCount}</Text>
+                    </Text>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#15803d' }}>
+                      ₹{platesSubtotal.toLocaleString('en-IN')}
+                    </Text>
+                  </View>
+                </View>
+              )}
+
+              {/* 3. PHOTOGRAPHY SPECIFIC: Deliverables & Team */}
+              {isPhoto && (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                    <Camera size={18} color="#0284c7" />
+                    <Text style={styles.sectionTitle}>Photography & Cinema Deliverables</Text>
+                  </View>
+
+                  <View style={{ backgroundColor: '#f0f9ff', padding: 14, borderRadius: 14, borderWidth: 1, borderColor: '#bae6fd' }}>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: '#0369a1', marginBottom: 8 }}>
+                      📸 Included in this Package:
+                    </Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                      <View style={{ backgroundColor: '#ffffff', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 1, borderColor: '#7dd3fc' }}>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#0284c7' }}>🎬 4K Cinematic Teaser</Text>
+                      </View>
+                      <View style={{ backgroundColor: '#ffffff', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 1, borderColor: '#7dd3fc' }}>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#0284c7' }}>🚁 Drone 4K Cinematography</Text>
+                      </View>
+                      <View style={{ backgroundColor: '#ffffff', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 1, borderColor: '#7dd3fc' }}>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#0284c7' }}>📖 40-Sheet Premium Album</Text>
+                      </View>
+                      <View style={{ backgroundColor: '#ffffff', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, borderWidth: 1, borderColor: '#7dd3fc' }}>
+                        <Text style={{ fontSize: 11, fontWeight: '700', color: '#0284c7' }}>💾 Raw Photos & Video Drive</Text>
+                      </View>
+                    </View>
+                    <Text style={{ fontSize: 11, color: '#0284c7', marginTop: 10, fontWeight: '600' }}>
+                      Crew: {policyMeta.teamSizePhoto || '2 Photographers + 1 Cinematographer + 1 Drone Pilot'}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
+                      Delivery Timeline: {policyMeta.deliveryWeeksPhoto ? `${policyMeta.deliveryWeeksPhoto} Weeks` : '3-4 Weeks after event'}
+                    </Text>
+                  </View>
+                </View>
+              )}
+
+              {/* 4. DJ SPECIFIC: Hardware + Special FX Add-ons */}
+              {isDJ && (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                    <Music size={18} color="#db2777" />
+                    <Text style={styles.sectionTitle}>DJ Sound & Special FX Add-ons</Text>
+                  </View>
+
+                  <View style={{ backgroundColor: '#fdf2f8', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#fbcfe8', marginBottom: 10 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#be185d' }}>
+                      🎶 Sound Hardware: {policyMeta.soundSetupTier || 'Grand Banquet Setup (Dual Tops + Dual Subs)'}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: '#9d174d', marginTop: 3 }}>
+                      Pioneer DJ Console • 2 Cordless Mics • Sharpy Moving Head Stage Lights Included
+                    </Text>
+                  </View>
+
+                  <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 8 }]}>Entry Special FX Enhancements:</Text>
+
+                  {/* Cold Pyro */}
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, djFxPyroSelected && styles.togglePlatesCardActive, { marginBottom: 8 }]}
+                    onPress={() => setDjFxPyroSelected(!djFxPyroSelected)}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, djFxPyroSelected && styles.toggleCheckboxActive]}>
+                        {djFxPyroSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>Cold Pyro Sparkler Guns (Couple Entry)</Text>
+                        <Text style={styles.togglePlatesSub}>4 Smokeless Golden Sparkular Fountains • +₹{Number(specialFx.coldPyroPrice || 4000).toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  {/* Dry Ice */}
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, djFxDryIceSelected && styles.togglePlatesCardActive, { marginBottom: 8 }]}
+                    onPress={() => setDjFxDryIceSelected(!djFxDryIceSelected)}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, djFxDryIceSelected && styles.toggleCheckboxActive]}>
+                        {djFxDryIceSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>Dry Ice Low-Fog Cloud Floor Effect</Text>
+                        <Text style={styles.togglePlatesSub}>Walking on clouds for Ring Ceremony & Varmala • +₹{Number(specialFx.dryIcePrice || 5000).toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  {/* Live Dhol */}
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, djFxDholSelected && styles.togglePlatesCardActive, { marginBottom: 8 }]}
+                    onPress={() => setDjFxDholSelected(!djFxDholSelected)}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, djFxDholSelected && styles.toggleCheckboxActive]}>
+                        {djFxDholSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>Live Punjabi Dhol Duo (2 Dholis)</Text>
+                        <Text style={styles.togglePlatesSub}>Traditional live beats for Baraat & dancing • +₹{Number(specialFx.dholTeamPrice || 5000).toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  {/* LED Floor */}
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, djFxLedFloorSelected && styles.togglePlatesCardActive]}
+                    onPress={() => setDjFxLedFloorSelected(!djFxLedFloorSelected)}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, djFxLedFloorSelected && styles.toggleCheckboxActive]}>
+                        {djFxLedFloorSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>Interactive LED Dance Floor (16×16 ft)</Text>
+                        <Text style={styles.togglePlatesSub}>Toughened glass RGB beat-responsive floor • +₹{Number(specialFx.ledFloorPrice || 12000).toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {/* 5. DECORATION SPECIFIC: Backdrop + Neon Sign + Fresh Flowers */}
+              {isDecor && (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                    <Flower2 size={18} color="#9333ea" />
+                    <Text style={styles.sectionTitle}>Stage & Theme Decor Customization</Text>
+                  </View>
+
+                  <View style={{ backgroundColor: '#faf5ff', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#e9d5ff', marginBottom: 12 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#7e22ce' }}>
+                      🌸 Floral Styling: {policyMeta.floralType || 'Fresh & Exotic Floral mandap'}
+                    </Text>
+                    <Text style={{ fontSize: 11, color: '#6b21a8', marginTop: 3 }}>
+                      Dimensions: {policyMeta.stageDimensions || '24 ft × 12 ft Grand Stage'} • Ambient Truss Lights Included
+                    </Text>
+                  </View>
+
+                  <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 4 }]}>Couple Name for LED Neon Sign</Text>
+                  <TextInput
+                    style={{
+                      backgroundColor: '#ffffff',
+                      borderWidth: 1.5,
+                      borderColor: '#e2e8f0',
+                      borderRadius: 12,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
+                      fontSize: 13,
+                      fontWeight: '700',
+                      color: '#0f172a',
+                      marginBottom: 10,
+                    }}
+                    placeholder="e.g. Rahul ❤️ Sneha (Optional)"
+                    placeholderTextColor="#94a3b8"
+                    value={decorCustomNeonText}
+                    onChangeText={setDecorCustomNeonText}
+                  />
+
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, decorFreshFlowerUpgrade && styles.togglePlatesCardActive]}
+                    onPress={() => setDecorFreshFlowerUpgrade(!decorFreshFlowerUpgrade)}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, decorFreshFlowerUpgrade && styles.toggleCheckboxActive]}>
+                        {decorFreshFlowerUpgrade && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>100% Fresh Imported Floral Upgrade</Text>
+                        <Text style={styles.togglePlatesSub}>Fresh Dutch Roses, Orchids & Carnations Mandap • +₹8,000</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                </View>
+              )}
+
+              {/* 6. MAKEUP SPECIFIC: Bridal Technique + Family Members Stepper */}
+              {isMakeup && (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                    <Palette size={18} color="#e11d48" />
+                    <Text style={styles.sectionTitle}>Bridal Makeover & Guest Styling</Text>
+                  </View>
+
+                  <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 6 }]}>Bridal Package Technique</Text>
+                  <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                    <TouchableOpacity
+                      style={[
+                        styles.quickChip,
+                        bridalMakeupType === 'HD' && styles.quickChipActive,
+                        { flex: 1, paddingVertical: 10 },
+                      ]}
+                      onPress={() => setBridalMakeupType('HD')}
+                    >
+                      <Text style={[styles.quickChipText, bridalMakeupType === 'HD' && styles.quickChipTextActive]}>
+                        HD Bridal Makeup (Base)
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        styles.quickChip,
+                        bridalMakeupType === 'AIRBRUSH' && styles.quickChipActive,
+                        { flex: 1, paddingVertical: 10 },
+                      ]}
+                      onPress={() => setBridalMakeupType('AIRBRUSH')}
+                    >
+                      <Text style={[styles.quickChipText, bridalMakeupType === 'AIRBRUSH' && styles.quickChipTextActive]}>
+                        Airbrush Luxury (+₹5,000)
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, makeupDoorstepOpted && styles.togglePlatesCardActive, { marginBottom: 12 }]}
+                    onPress={() => setMakeupDoorstepOpted(!makeupDoorstepOpted)}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, makeupDoorstepOpted && styles.toggleCheckboxActive]}>
+                        {makeupDoorstepOpted && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>On-Venue / Doorstep Service</Text>
+                        <Text style={styles.togglePlatesSub}>Artist arrives directly at your home or bridal room</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  <View style={styles.guestPickerCard}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.guestPickerLabel}>Family / Bridesmaids Makeups</Text>
+                      <Text style={styles.guestPickerSub}>₹{familyMakeupRate}/person × {familyMembersMakeupCount} = ₹{makeupFamilySubtotal.toLocaleString('en-IN')}</Text>
+                    </View>
+                    <View style={styles.guestCounterRow}>
+                      <TouchableOpacity style={styles.counterBtn} onPress={() => setFamilyMembersMakeupCount(Math.max(0, familyMembersMakeupCount - 1))}>
+                        <Minus size={16} color="#0f172a" />
+                      </TouchableOpacity>
+                      <Text style={styles.guestCountVal}>{familyMembersMakeupCount} Guest{familyMembersMakeupCount !== 1 ? 's' : ''}</Text>
+                      <TouchableOpacity style={styles.counterBtn} onPress={() => setFamilyMembersMakeupCount(familyMembersMakeupCount + 1)}>
+                        <Plus size={16} color="#0f172a" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                </View>
+              )}
+
+              {/* 7. PRIEST & PANDIT SPECIFIC: Ceremony + Muhurat + Hawan Kit */}
+              {isPandit && (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                    <Flame size={18} color="#ea580c" />
+                    <Text style={styles.sectionTitle}>Vedic Ceremony & Muhurat</Text>
+                  </View>
+
+                  <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 6 }]}>Choose Vedic Ceremony:</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                    {['Vivah Sanskar (Wedding)', 'Satyanarayan Katha', 'Griha Pravesh', 'Engagement / Roka', 'Namkaran Sanskar'].map((ceremony) => {
+                      const isSelected = selectedPanditCeremony === ceremony;
+                      return (
+                        <TouchableOpacity
+                          key={ceremony}
+                          style={[styles.quickChip, isSelected && styles.quickChipActive, { marginRight: 6 }]}
+                          onPress={() => setSelectedPanditCeremony(ceremony)}
+                        >
+                          <Text style={[styles.quickChipText, isSelected && styles.quickChipTextActive]}>
+                            {ceremony}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+
+                  <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 4 }]}>Auspicious Muhurat / Ceremony Time</Text>
+                  <TextInput
+                    style={{
+                      backgroundColor: '#ffffff',
+                      borderWidth: 1.5,
+                      borderColor: '#e2e8f0',
+                      borderRadius: 12,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
+                      fontSize: 13,
+                      fontWeight: '700',
+                      color: '#0f172a',
+                      marginBottom: 10,
+                    }}
+                    placeholder="e.g. 11:30 AM"
+                    placeholderTextColor="#94a3b8"
+                    value={panditMuhuratTime}
+                    onChangeText={setPanditMuhuratTime}
+                  />
+
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, panditHawanKitOpted && styles.togglePlatesCardActive]}
+                    onPress={() => setPanditHawanKitOpted(!panditHawanKitOpted)}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, panditHawanKitOpted && styles.toggleCheckboxActive]}>
+                        {panditHawanKitOpted && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>Panditji Brings Pure Ghee Hawan Kit</Text>
+                        <Text style={styles.togglePlatesSub}>Desi Ghee, Pure Herbs, Navgrah Samagri • +₹{Number(policyMeta.hawanSamagriPrice || 2500).toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                </View>
+              )}
 
               {/* Optional Custom Add-on Services (DJ, Stage, Drone, AV) */}
               <View style={styles.sectionBlock}>
@@ -1592,6 +2016,7 @@ export default function ItemDetailScreen() {
           {/* VENUE AMENITIES & PARKING HIGHLIGHTS (USER VIEW)               */}
           {/* ============================================================== */}
           {(() => {
+            if (!isVenue) return null;
             const p = item.amenitiesPolicy || {};
             const cars = p.parkingCapacityCars !== undefined ? p.parkingCapacityCars : (item.capacity ? Math.round(Number(item.capacity) * 0.25) : 80);
             const bikes = p.parkingCapacityBikes !== undefined ? p.parkingCapacityBikes : (item.capacity ? Math.round(Number(item.capacity) * 0.5) : 150);
@@ -1945,7 +2370,21 @@ export default function ItemDetailScreen() {
           <Text style={styles.footerPriceLabel} numberOfLines={1}>
             {isTicket
               ? 'Per Digital Pass'
-              : `${hasPerPlate ? `${platesCount} Plates` : `${guestCount} Guests`} • ${bookingDays} Day(s)`}
+              : isVenue
+              ? `${totalPlatesCount} Plates • ${bookingDays} Day(s)`
+              : isCatering
+              ? `${totalPlatesCount} Dining Plates`
+              : isPhoto
+              ? `Photography Package • ${bookingDays} Day(s)`
+              : isDJ
+              ? `DJ Setup + Special FX • ${bookingDays} Day(s)`
+              : isDecor
+              ? `Stage & Floral Decor`
+              : isMakeup
+              ? `Bridal + ${familyMembersMakeupCount} Family Guests`
+              : isPandit
+              ? `Vedic Ceremony & Hawan`
+              : `${bookingDays} Day(s) Booking`}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
             <Text style={styles.footerPrice}>₹{finalPayable.toLocaleString('en-IN')}</Text>
