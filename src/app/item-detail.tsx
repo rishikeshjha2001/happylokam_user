@@ -289,14 +289,14 @@ export default function ItemDetailScreen() {
       if (params.supportedCelebrations) {
         try {
           parsedSupportedCelebrations = JSON.parse(params.supportedCelebrations);
-        } catch {}
+        } catch { }
       }
 
       let parsedAddOns: any[] = [];
       if (params.addOnServices) {
         try {
           parsedAddOns = JSON.parse(params.addOnServices);
-        } catch {}
+        } catch { }
       }
 
       let parsedCelebPricing: any = undefined;
@@ -305,7 +305,7 @@ export default function ItemDetailScreen() {
           parsedCelebPricing = typeof params.celebrationPricing === 'string'
             ? JSON.parse(params.celebrationPricing)
             : params.celebrationPricing;
-        } catch {}
+        } catch { }
       }
 
       let parsedAmenitiesPolicy: any = undefined;
@@ -314,7 +314,7 @@ export default function ItemDetailScreen() {
           parsedAmenitiesPolicy = typeof params.amenitiesPolicy === 'string'
             ? JSON.parse(params.amenitiesPolicy)
             : params.amenitiesPolicy;
-        } catch {}
+        } catch { }
       }
 
       // Fallback from navigation query params
@@ -414,8 +414,8 @@ export default function ItemDetailScreen() {
       const currentItemId = item?.id || itemId;
       const completedBooking = (bookings || []).find((b: any) => {
         const matches = (b.itemId && b.itemId === currentItemId) ||
-                        (b.venueId && b.venueId === currentItemId) ||
-                        (b.title && item?.title && b.title.trim().toLowerCase() === item.title.trim().toLowerCase());
+          (b.venueId && b.venueId === currentItemId) ||
+          (b.title && item?.title && b.title.trim().toLowerCase() === item.title.trim().toLowerCase());
         const isCompleted = b.status?.toUpperCase() === 'COMPLETED';
         const isPastDate = b.date ? new Date(b.date).getTime() <= Date.now() : true;
         return matches && isCompleted && isPastDate;
@@ -470,8 +470,8 @@ export default function ItemDetailScreen() {
   }
 
   const isTicket = item.itemType === 'TICKET' || item.type?.toLowerCase().includes('ticket') || item.type?.toLowerCase().includes('pass');
-  const basePriceNum = typeof item.price === 'number' 
-    ? item.price 
+  const basePriceNum = typeof item.price === 'number'
+    ? item.price
     : (parseInt(String(item.price).replace(/\D/g, ''), 10) || 1499);
 
   const isPerPerson = (item.priceUnit && (item.priceUnit.toLowerCase().includes('plate') || item.priceUnit.toLowerCase().includes('person'))) ||
@@ -524,11 +524,11 @@ export default function ItemDetailScreen() {
     allAddons.length > 0
       ? allAddons
       : [
-          { id: 'add_dj', name: 'DJ & Sound System Setup', price: 12000, description: 'Dual JBL subs + wireless mics' },
-          { id: 'add_decor', name: 'Grand Floral Stage & Entrance Decor', price: 25000, description: 'Fresh floral entrance + ambient lights' },
-          { id: 'add_drone', name: '4K Drone & Candid Photography', price: 18000, description: 'Full day coverage with reel cuts' },
-          { id: 'add_av', name: '4K Projector & AV Screen Setup', price: 5000, description: 'High lumen projector for videos & slides' },
-        ];
+        { id: 'add_dj', name: 'DJ & Sound System Setup', price: 12000, description: 'Dual JBL subs + wireless mics' },
+        { id: 'add_decor', name: 'Grand Floral Stage & Entrance Decor', price: 25000, description: 'Fresh floral entrance + ambient lights' },
+        { id: 'add_drone', name: '4K Drone & Candid Photography', price: 18000, description: 'Full day coverage with reel cuts' },
+        { id: 'add_av', name: '4K Projector & AV Screen Setup', price: 5000, description: 'High lumen projector for videos & slides' },
+      ];
 
   const addOnsSubtotal = availableAddonsList
     .filter((a) => selectedAddons.includes(a.id))
@@ -547,9 +547,9 @@ export default function ItemDetailScreen() {
   const policyMeta = item.amenitiesPolicy || {};
   const specialFx = policyMeta.specialFxRates || {};
   const djFxSubtotal = (djFxPyroSelected ? Number(specialFx.coldPyroPrice || 4000) : 0) +
-                       (djFxDryIceSelected ? Number(specialFx.dryIcePrice || 5000) : 0) +
-                       (djFxDholSelected ? Number(specialFx.dholTeamPrice || 5000) : 0) +
-                       (djFxLedFloorSelected ? Number(specialFx.ledFloorPrice || 12000) : 0);
+    (djFxDryIceSelected ? Number(specialFx.dryIcePrice || 5000) : 0) +
+    (djFxDholSelected ? Number(specialFx.dholTeamPrice || 5000) : 0) +
+    (djFxLedFloorSelected ? Number(specialFx.ledFloorPrice || 12000) : 0);
 
   const decorUpgradeSubtotal = decorFreshFlowerUpgrade ? 8000 : 0;
 
@@ -588,8 +588,8 @@ export default function ItemDetailScreen() {
     calculatedBase = (hasPerPlate || hasPerGuest || hasBaseHall)
       ? hallSubtotal + platesSubtotal + guestSubtotal + addOnsSubtotal
       : (isPerPerson
-          ? basePriceNum * guestCount * bookingDays + addOnsSubtotal
-          : basePriceNum * bookingDays + addOnsSubtotal);
+        ? basePriceNum * guestCount * bookingDays + addOnsSubtotal
+        : basePriceNum * bookingDays + addOnsSubtotal);
   }
 
   // Razorpay 2% Commission + 18% GST on that 2% Commission
@@ -634,7 +634,7 @@ export default function ItemDetailScreen() {
         await Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((item.title || '') + ' ' + (item.location || ''))}`);
       }
     } catch {
-      Linking.openURL(navigationUrl).catch(() => {});
+      Linking.openURL(navigationUrl).catch(() => { });
     }
   };
 
@@ -948,7 +948,7 @@ export default function ItemDetailScreen() {
           await RoomDatabase.setWalletBalance(freshWallet.walletBalance);
           setWalletBalance(freshWallet.walletBalance);
         }
-      } catch {}
+      } catch { }
 
       await RoomDatabase.addNotification({
         id: 'notif_bkg_' + Date.now(),
@@ -2013,11 +2013,564 @@ export default function ItemDetailScreen() {
           )}
 
           {/* ============================================================== */}
-          {/* VENUE AMENITIES & PARKING HIGHLIGHTS (USER VIEW)               */}
+          {/* PARTNER-VERIFIED CATEGORY SPECIFICATIONS (USER VIEW)           */}
           {/* ============================================================== */}
           {(() => {
-            if (!isVenue) return null;
             const p = item.amenitiesPolicy || {};
+
+            // 1. PHOTOGRAPHY & CINEMA
+            if (isPhoto) {
+              const team = p.teamSizePhoto || '2 Photographers + 1 Cinematographer + 1 Drone';
+              const weeks = p.deliveryWeeksPhoto || 3;
+              const album = p.deliverablesPhoto?.albumPages || 40;
+              const has4k = p.deliverablesPhoto?.has4kTeaser !== false;
+              const hasFull = p.deliverablesPhoto?.hasFullFilm !== false;
+              const hasDrone = p.deliverablesPhoto?.hasDrone !== false;
+              const hasCandid = p.deliverablesPhoto?.hasCandid !== false;
+              const hasRaw = p.deliverablesPhoto?.hasRawFiles !== false;
+
+              return (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Camera size={18} color="#2563eb" />
+                      <Text style={styles.sectionTitle}>Photography & Cinema Specifications</Text>
+                    </View>
+                    <View style={styles.verifiedBadge}>
+                      <ShieldCheck size={12} color="#059669" />
+                      <Text style={styles.verifiedBadgeText}>Partner Verified</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.amenitiesGrid}>
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#eff6ff' }]}>
+                        <Users size={18} color="#2563eb" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal} numberOfLines={1}>{team}</Text>
+                        <Text style={styles.amenityCardLabel}>Shoot Crew Size</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#f0fdf4' }]}>
+                        <Clock size={18} color="#16a34a" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{weeks} Weeks</Text>
+                        <Text style={styles.amenityCardLabel}>Master Delivery</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fdf2f8' }]}>
+                        <Layers size={18} color="#db2777" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{album} Pages</Text>
+                        <Text style={styles.amenityCardLabel}>Hardcover Photobook</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fff7ed' }]}>
+                        <Video size={18} color="#ea580c" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>4K Ultra-HD</Text>
+                        <Text style={styles.amenityCardLabel}>Cinematic Resolution</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.policiesCard}>
+                    <Text style={styles.policiesCardTitle}>Included Deliverables & Deliveries</Text>
+
+                    <View style={styles.policyRow}>
+                      <Video size={15} color="#2563eb" />
+                      <Text style={styles.policyKey}>Cinematic Teaser:</Text>
+                      <Text style={[styles.policyVal, { color: has4k ? '#15803d' : '#64748b' }]}>
+                        {has4k ? '4K Video Highlight Reel Included' : 'Available upon request'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Video size={15} color="#475569" />
+                      <Text style={styles.policyKey}>Full Length Film:</Text>
+                      <Text style={[styles.policyVal, { color: hasFull ? '#15803d' : '#64748b' }]}>
+                        {hasFull ? 'Complete Traditional Master Video' : 'Highlights Only'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Camera size={15} color="#475569" />
+                      <Text style={styles.policyKey}>Aerial Drone:</Text>
+                      <Text style={[styles.policyVal, { color: hasDrone ? '#15803d' : '#64748b' }]}>
+                        {hasDrone ? 'FAA-compliant 4K Drone Aerial Coverage' : 'Ground Setup Only'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Camera size={15} color="#475569" />
+                      <Text style={styles.policyKey}>Candid Photography:</Text>
+                      <Text style={[styles.policyVal, { color: hasCandid ? '#15803d' : '#64748b' }]}>
+                        {hasCandid ? 'Emotive Storytelling Candid Shots' : 'Traditional Stage Portraits'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <CheckCircle2 size={15} color="#475569" />
+                      <Text style={styles.policyKey}>Raw High-Res Files:</Text>
+                      <Text style={[styles.policyVal, { color: hasRaw ? '#15803d' : '#64748b' }]}>
+                        {hasRaw ? 'All Unedited RAW + Soft Copies Provided via Cloud' : 'Edited Soft Copies'}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            }
+
+            // 2. DJ & MUSIC
+            if (isDJ) {
+              const soundTier = p.soundSetupTier || 'Grand Banquet Setup (Dual Tops + Dual Subs)';
+              const hours = p.eventHoursDJ || 4;
+              const pyroPrice = p.specialFxRates?.coldPyroPrice || 4000;
+              const dryIcePrice = p.specialFxRates?.dryIcePrice || 5000;
+              const ledFloorPrice = p.specialFxRates?.ledFloorPrice || 12000;
+              const dholPrice = p.specialFxRates?.dholTeamPrice || 5000;
+
+              return (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Music size={18} color="#db2777" />
+                      <Text style={styles.sectionTitle}>DJ Sound & Stage FX Hardware</Text>
+                    </View>
+                    <View style={styles.verifiedBadge}>
+                      <ShieldCheck size={12} color="#059669" />
+                      <Text style={styles.verifiedBadgeText}>Partner Verified</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.amenitiesGrid}>
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fdf2f8' }]}>
+                        <Music size={18} color="#db2777" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal} numberOfLines={1}>{soundTier}</Text>
+                        <Text style={styles.amenityCardLabel}>Sound Rig Tier</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#eff6ff' }]}>
+                        <Clock size={18} color="#2563eb" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{hours} Hours Live</Text>
+                        <Text style={styles.amenityCardLabel}>Performance Set</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fff7ed' }]}>
+                        <Zap size={18} color="#ea580c" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>UHF Cordless</Text>
+                        <Text style={styles.amenityCardLabel}>Anchor Microphones</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#f0fdf4' }]}>
+                        <Sparkles size={18} color="#16a34a" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>Moving Beams</Text>
+                        <Text style={styles.amenityCardLabel}>Intelligent Stage Lights</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.policiesCard}>
+                    <Text style={styles.policiesCardTitle}>Supported Grand Entry Special Effects & Rates</Text>
+
+                    <View style={styles.policyRow}>
+                      <Sparkles size={15} color="#ea580c" />
+                      <Text style={styles.policyKey}>Cold Pyro Sparklers:</Text>
+                      <Text style={styles.policyVal}>₹{pyroPrice.toLocaleString('en-IN')} (4-Point Entry Stage Cannons)</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Wind size={15} color="#0284c7" />
+                      <Text style={styles.policyKey}>Dry Ice Low Cloud Fog:</Text>
+                      <Text style={styles.policyVal}>₹{dryIcePrice.toLocaleString('en-IN')} (First Dance & Varmala Cloud)</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Layers size={15} color="#9333ea" />
+                      <Text style={styles.policyKey}>Interactive 3D LED Floor:</Text>
+                      <Text style={styles.policyVal}>₹{ledFloorPrice.toLocaleString('en-IN')} (Touch-Reactive Dance Floor)</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Music size={15} color="#db2777" />
+                      <Text style={styles.policyKey}>Live Punjabi Dhol Duo:</Text>
+                      <Text style={styles.policyVal}>₹{dholPrice.toLocaleString('en-IN')} (Baraat & High-Energy Welcome)</Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            }
+
+            // 3. DECORATION
+            if (isDecor) {
+              const floral = p.floralType || 'Fresh Flowers + Exotic Silk Hybrids';
+              const stageSize = p.stageDimensions || '24ft x 12ft Grand Royal Mandap';
+              const hasNeon = p.hasCustomNeonSign !== false;
+              const customNeon = p.customNeonText || 'Personalized Couple Neon Sign';
+
+              return (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Flower2 size={18} color="#ea580c" />
+                      <Text style={styles.sectionTitle}>Stage Styling & Floral Architecture</Text>
+                    </View>
+                    <View style={styles.verifiedBadge}>
+                      <ShieldCheck size={12} color="#059669" />
+                      <Text style={styles.verifiedBadgeText}>Partner Verified</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.amenitiesGrid}>
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fff7ed' }]}>
+                        <Flower2 size={18} color="#ea580c" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal} numberOfLines={1}>{floral}</Text>
+                        <Text style={styles.amenityCardLabel}>Floral Theme Style</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#eff6ff' }]}>
+                        <Layers size={18} color="#2563eb" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{stageSize}</Text>
+                        <Text style={styles.amenityCardLabel}>Stage Dimensions</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fdf2f8' }]}>
+                        <Sparkles size={18} color="#db2777" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>Royal Throne</Text>
+                        <Text style={styles.amenityCardLabel}>Couple Seating Sofa</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fefce8' }]}>
+                        <Zap size={18} color="#ca8a04" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>Amber LED Par</Text>
+                        <Text style={styles.amenityCardLabel}>Ambient Illumination</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.policiesCard}>
+                    <Text style={styles.policiesCardTitle}>Inclusions & Stage Enhancements</Text>
+
+                    <View style={styles.policyRow}>
+                      <Sparkles size={15} color="#ea580c" />
+                      <Text style={styles.policyKey}>Couple Neon Board:</Text>
+                      <Text style={[styles.policyVal, { color: hasNeon ? '#15803d' : '#64748b' }]}>
+                        {hasNeon ? `Customized LED Sign ("${customNeon}") Included` : 'Available on request'}
+                      </Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Flower2 size={15} color="#16a34a" />
+                      <Text style={styles.policyKey}>Entrance Welcome Arch:</Text>
+                      <Text style={styles.policyVal}>Grand Floral Arch & Customized Couple Standee</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Layers size={15} color="#475569" />
+                      <Text style={styles.policyKey}>Red Carpet & Pathway:</Text>
+                      <Text style={styles.policyVal}>Walkway Runner with Antique Lantern Pillars</Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            }
+
+            // 4. BRIDAL MAKEUP & MEHENDI
+            if (isMakeup) {
+              const tech = p.makeupTechnique || 'HD Airbrushing / Bridal Glow';
+              const doorstep = p.isDoorstepAvailable !== false;
+              const familyRate = p.familyMakeupRatePerPerson || 2500;
+
+              return (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Palette size={18} color="#e11d48" />
+                      <Text style={styles.sectionTitle}>Bridal Makeover & Styling Specifications</Text>
+                    </View>
+                    <View style={styles.verifiedBadge}>
+                      <ShieldCheck size={12} color="#059669" />
+                      <Text style={styles.verifiedBadgeText}>Partner Verified</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.amenitiesGrid}>
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fff1f2' }]}>
+                        <Palette size={18} color="#e11d48" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal} numberOfLines={1}>{tech}</Text>
+                        <Text style={styles.amenityCardLabel}>Makeup Technique</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#f0fdf4' }]}>
+                        <MapPin size={18} color="#16a34a" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{doorstep ? 'Doorstep / Suite' : 'Studio / Venue'}</Text>
+                        <Text style={styles.amenityCardLabel}>Service Location</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#eff6ff' }]}>
+                        <Users size={18} color="#2563eb" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>₹{familyRate.toLocaleString('en-IN')} / guest</Text>
+                        <Text style={styles.amenityCardLabel}>Family Party Makeup</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fdf2f8' }]}>
+                        <Sparkles size={18} color="#db2777" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>3D Mink Lashes</Text>
+                        <Text style={styles.amenityCardLabel}>Lens & Lashes Included</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.policiesCard}>
+                    <Text style={styles.policiesCardTitle}>Inclusions with Bridal Package</Text>
+
+                    <View style={styles.policyRow}>
+                      <CheckCircle2 size={15} color="#16a34a" />
+                      <Text style={styles.policyKey}>Hairstyling:</Text>
+                      <Text style={styles.policyVal}>Designer Updo / Curls with Real Exotic Flowers</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <CheckCircle2 size={15} color="#16a34a" />
+                      <Text style={styles.policyKey}>Draping Support:</Text>
+                      <Text style={styles.policyVal}>Heavy Lehenga, Dupatta & Saree Pinning Assistance</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <CheckCircle2 size={15} color="#16a34a" />
+                      <Text style={styles.policyKey}>Touch-up Kit:</Text>
+                      <Text style={styles.policyVal}>Complementary Lipstick & Blotting Touch-up Kit</Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            }
+
+            // 5. VEDIC PRIEST & PANDIT
+            if (isPandit) {
+              const tradition = p.languagesTradition || 'Vedic Sanskrit & Hindi Sanatan Rites';
+              const hawanIncluded = p.hawanSamagriIncluded !== false;
+              const hawanPrice = p.hawanSamagriPrice || 1500;
+              const ceremonies = p.supportedCeremonies?.length ? p.supportedCeremonies.join(', ') : 'Vivah Sanskar, Satyanarayan Puja, Griha Pravesh, Engagement';
+
+              return (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Flame size={18} color="#ea580c" />
+                      <Text style={styles.sectionTitle}>Vedic Ceremony, Shubh Muhurat & Vidhi</Text>
+                    </View>
+                    <View style={styles.verifiedBadge}>
+                      <ShieldCheck size={12} color="#059669" />
+                      <Text style={styles.verifiedBadgeText}>Partner Verified</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.amenitiesGrid}>
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fff7ed' }]}>
+                        <Flame size={18} color="#ea580c" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal} numberOfLines={1}>{tradition}</Text>
+                        <Text style={styles.amenityCardLabel}>Vedic Tradition</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#f0fdf4' }]}>
+                        <CheckCircle2 size={18} color="#16a34a" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{hawanIncluded ? 'Pure Samagri Included' : `Kit (+₹${hawanPrice})`}</Text>
+                        <Text style={styles.amenityCardLabel}>Hawan Samagri Kit</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#eff6ff' }]}>
+                        <Clock size={18} color="#2563eb" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>Shubh Muhurat</Text>
+                        <Text style={styles.amenityCardLabel}>Panchang Consultation</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fdf2f8' }]}>
+                        <Sparkles size={18} color="#db2777" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>Lagnavidhi</Text>
+                        <Text style={styles.amenityCardLabel}>Saptapadi & Varmala</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.policiesCard}>
+                    <Text style={styles.policiesCardTitle}>Supported Sanatan Sanskars & Rituals</Text>
+
+                    <View style={styles.policyRow}>
+                      <Flame size={15} color="#ea580c" />
+                      <Text style={styles.policyKey}>Ceremonies Supported:</Text>
+                      <Text style={styles.policyVal}>{ceremonies}</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <CheckCircle2 size={15} color="#16a34a" />
+                      <Text style={styles.policyKey}>Samagri Guidance:</Text>
+                      <Text style={styles.policyVal}>Pre-event checklist sharing & full pooja samagri verification</Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            }
+
+            // 6. CATERING & DINING
+            if (isCatering) {
+              const vegPrice = item.pricePerPlateVeg || item.price || 450;
+              const nonVegPrice = item.pricePerPlateNonVeg || (Number(vegPrice) + 150);
+              const minGuests = p.minDiningGuests || item.minGuests || 50;
+              const cuisines = p.cuisines?.length ? p.cuisines.join(', ') : 'North Indian, Mughlai, Bihari Traditional, Chinese';
+
+              return (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Utensils size={18} color="#16a34a" />
+                      <Text style={styles.sectionTitle}>Food, Gourmet Menu & Catering Services</Text>
+                    </View>
+                    <View style={styles.verifiedBadge}>
+                      <ShieldCheck size={12} color="#059669" />
+                      <Text style={styles.verifiedBadgeText}>Partner Verified</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.amenitiesGrid}>
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#f0fdf4' }]}>
+                        <Utensils size={18} color="#16a34a" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>₹{vegPrice} / plate</Text>
+                        <Text style={styles.amenityCardLabel}>🟢 Pure Veg Menu</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fff1f2' }]}>
+                        <Utensils size={18} color="#e11d48" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>₹{nonVegPrice} / plate</Text>
+                        <Text style={styles.amenityCardLabel}>🔴 Non-Veg Feast</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#eff6ff' }]}>
+                        <Users size={18} color="#2563eb" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{minGuests} Guests</Text>
+                        <Text style={styles.amenityCardLabel}>Min Dining Order</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fff7ed' }]}>
+                        <ShieldCheck size={18} color="#ea580c" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>RO Water & Chefs</Text>
+                        <Text style={styles.amenityCardLabel}>Hygienic Preparation</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.policiesCard}>
+                    <Text style={styles.policiesCardTitle}>Catering Inclusions & Cuisines</Text>
+
+                    <View style={styles.policyRow}>
+                      <Utensils size={15} color="#16a34a" />
+                      <Text style={styles.policyKey}>Cuisines Served:</Text>
+                      <Text style={styles.policyVal}>{cuisines}</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Users size={15} color="#2563eb" />
+                      <Text style={styles.policyKey}>Service Staff:</Text>
+                      <Text style={styles.policyVal}>Uniformed Stewards, Buffet Attendants & Live Counter Chefs</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Layers size={15} color="#475569" />
+                      <Text style={styles.policyKey}>Crockery & Cutlery:</Text>
+                      <Text style={styles.policyVal}>Premium Melamine / Bone China & Brass Chafing Dishes</Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            }
+
+            // 7. VENUE FALLBACK
+            if (!isVenue) return null;
             const cars = p.parkingCapacityCars !== undefined ? p.parkingCapacityCars : (item.capacity ? Math.round(Number(item.capacity) * 0.25) : 80);
             const bikes = p.parkingCapacityBikes !== undefined ? p.parkingCapacityBikes : (item.capacity ? Math.round(Number(item.capacity) * 0.5) : 150);
             const hasValet = p.valetAvailable ?? true;
@@ -2371,20 +2924,20 @@ export default function ItemDetailScreen() {
             {isTicket
               ? 'Per Digital Pass'
               : isVenue
-              ? `${totalPlatesCount} Plates • ${bookingDays} Day(s)`
-              : isCatering
-              ? `${totalPlatesCount} Dining Plates`
-              : isPhoto
-              ? `Photography Package • ${bookingDays} Day(s)`
-              : isDJ
-              ? `DJ Setup + Special FX • ${bookingDays} Day(s)`
-              : isDecor
-              ? `Stage & Floral Decor`
-              : isMakeup
-              ? `Bridal + ${familyMembersMakeupCount} Family Guests`
-              : isPandit
-              ? `Vedic Ceremony & Hawan`
-              : `${bookingDays} Day(s) Booking`}
+                ? `${totalPlatesCount} Plates • ${bookingDays} Day(s)`
+                : isCatering
+                  ? `${totalPlatesCount} Dining Plates`
+                  : isPhoto
+                    ? `Photography Package • ${bookingDays} Day(s)`
+                    : isDJ
+                      ? `DJ Setup + Special FX • ${bookingDays} Day(s)`
+                      : isDecor
+                        ? `Stage & Floral Decor`
+                        : isMakeup
+                          ? `Bridal + ${familyMembersMakeupCount} Family Guests`
+                          : isPandit
+                            ? `Vedic Ceremony & Hawan`
+                            : `${bookingDays} Day(s) Booking`}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
             <Text style={styles.footerPrice}>₹{finalPayable.toLocaleString('en-IN')}</Text>
