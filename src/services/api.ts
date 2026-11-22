@@ -77,6 +77,18 @@ export const getHeroSlides = async (): Promise<DbHeroSlide[]> => {
   }
 };
 
+export const resolveImageUrl = (img?: string | null): string => {
+  if (!img || typeof img !== 'string') return '';
+  const trimmed = img.trim();
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/')) {
+    return `https://happylokam.com${trimmed}`;
+  }
+  return `https://happylokam.com/${trimmed}`;
+};
+
 // 2. Fetch Venues from Database
 export const getVenues = async (category = 'All'): Promise<DbVenue[]> => {
   try {
@@ -84,41 +96,48 @@ export const getVenues = async (category = 'All'): Promise<DbVenue[]> => {
     const data = await apiClient.get(endpoint);
     const list = data?.data || data?.listings || data?.venues || [];
     if (Array.isArray(list) && list.length > 0) {
-      return list.map((item: any, idx: number) => ({
-        id: item.id || `venue-${idx}`,
-        title: item.title || item.name || 'Premium Listing',
-        name: item.name || item.title || 'Premium Listing',
-        location: item.location || item.city || 'India',
-        price: typeof item.price === 'number' ? `₹${item.price.toLocaleString('en-IN')}` : (item.price || 'Contact for price'),
-        rating: item.rating || 4.9,
-        reviews: item.reviews || 120,
-        image: Array.isArray(item.images) && item.images[0]?.startsWith('http')
-          ? item.images[0]
-          : (typeof item.imageUrl === 'string' && item.imageUrl.startsWith('http') ? item.imageUrl : 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80'),
-        images: Array.isArray(item.images) ? item.images : (item.imageUrl ? [item.imageUrl] : []),
-        type: item.type || item.category || 'Venue',
-        category: item.category || item.type || 'Venue',
-        subCategory: item.subCategory || '',
-        city: item.city || 'India',
-        amenities: item.features || [],
-        capacity: item.capacity || item.maxGuests,
-        minGuests: item.minGuests,
-        maxGuests: item.maxGuests || item.capacity,
-        baseHallPrice: item.baseHallPrice,
-        pricePerPlateVeg: item.pricePerPlateVeg || item.pricePerPlate,
-        pricePerPlateNonVeg: item.pricePerPlateNonVeg,
-        pricePerGuest: item.pricePerGuest,
-        supportedCelebrations: item.supportedCelebrations,
-        celebrationPricing: item.celebrationPricing,
-        amenitiesPolicy: item.amenitiesPolicy,
-        addOnServices: item.addOnServices,
-        customServices: item.customServices,
-        packages: item.packages,
-        description: item.description,
-        latitude: item.latitude,
-        longitude: item.longitude,
-        mapUrl: item.mapUrl,
-      }));
+      return list.map((item: any, idx: number) => {
+        const rawImgs: string[] = Array.isArray(item.images)
+          ? item.images
+          : (item.imageUrl ? [item.imageUrl] : (item.image ? [item.image] : []));
+        const resolvedImages = rawImgs.map(resolveImageUrl).filter(Boolean);
+        const fallback = 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80';
+        const primaryImage = resolvedImages.length > 0 ? resolvedImages[0] : fallback;
+
+        return {
+          id: item.id || `venue-${idx}`,
+          title: item.title || item.name || 'Premium Listing',
+          name: item.name || item.title || 'Premium Listing',
+          location: item.location || item.city || 'India',
+          price: typeof item.price === 'number' ? `₹${item.price.toLocaleString('en-IN')}` : (item.price || 'Contact for price'),
+          rating: item.rating || 4.9,
+          reviews: item.reviews || 120,
+          image: primaryImage,
+          images: resolvedImages.length > 0 ? resolvedImages : [fallback],
+          type: item.type || item.category || 'Venue',
+          category: item.category || item.type || 'Venue',
+          subCategory: item.subCategory || '',
+          city: item.city || 'India',
+          amenities: item.features || [],
+          capacity: item.capacity || item.maxGuests,
+          minGuests: item.minGuests,
+          maxGuests: item.maxGuests || item.capacity,
+          baseHallPrice: item.baseHallPrice,
+          pricePerPlateVeg: item.pricePerPlateVeg || item.pricePerPlate,
+          pricePerPlateNonVeg: item.pricePerPlateNonVeg,
+          pricePerGuest: item.pricePerGuest,
+          supportedCelebrations: item.supportedCelebrations,
+          celebrationPricing: item.celebrationPricing,
+          amenitiesPolicy: item.amenitiesPolicy,
+          addOnServices: item.addOnServices,
+          customServices: item.customServices,
+          packages: item.packages,
+          description: item.description,
+          latitude: item.latitude,
+          longitude: item.longitude,
+          mapUrl: item.mapUrl,
+        };
+      });
     }
     return [];
   } catch (error) {

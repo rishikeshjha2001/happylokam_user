@@ -640,9 +640,22 @@ export default function ItemDetailScreen() {
   // Final Net Payable
   const finalPayable = Math.max(0, Math.round((totalWithGatewayFee - walletDiscount) * 100) / 100);
 
-  const mainPhoto = item.image || item.imageUrl || '';
-  const galleryImages = (Array.isArray(item.images) && item.images.length > 0)
-    ? item.images
+  const resolvePhotoUri = (img?: string | null): string => {
+    if (!img || typeof img !== 'string') return '';
+    const trimmed = img.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('data:')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('/')) {
+      return `https://happylokam.com${trimmed}`;
+    }
+    return `https://happylokam.com/${trimmed}`;
+  };
+
+  const mainPhoto = resolvePhotoUri(item.image || item.imageUrl || '');
+  const rawGallery = Array.isArray(item.images) ? item.images : [];
+  const galleryImages = (rawGallery.length > 0)
+    ? rawGallery.map(resolvePhotoUri).filter(Boolean)
     : (mainPhoto ? [mainPhoto] : []);
 
   const handleScrollImage = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
