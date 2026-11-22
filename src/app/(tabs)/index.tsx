@@ -380,6 +380,7 @@ export default function HomeTab() {
         price: String(item.price || ''),
         image: item.image || item.imageUrl || '',
         itemType: item.itemType || (item.type?.toLowerCase().includes('ticket') ? 'TICKET' : 'BOOKING'),
+        category: item.category || item.type || item.cornerTag || item.tag || '',
         cornerTag: item.cornerTag || item.tag || '',
         rating: String(item.rating || 4.9),
         description: item.description || '',

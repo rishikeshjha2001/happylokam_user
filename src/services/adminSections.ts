@@ -40,6 +40,9 @@ export interface AdminSectionItem {
   image: string;
   tags?: string[];
   description?: string;
+  images?: string[];
+  customServices?: any[];
+  packages?: any[];
   supportedCelebrations?: string[];
   celebrationPricing?: Record<string, { baseHallPrice?: number; pricePerPlateVeg?: number; pricePerPlateNonVeg?: number }>;
   amenitiesPolicy?: any;
@@ -163,6 +166,47 @@ export async function getAdminSectionItemById(itemId: string): Promise<AdminSect
       };
     }
   }
+
+  // Fallback 3: Check /listings/:id
+  try {
+    const listingRes: any = await apiClient.get(`/listings/${itemId}`);
+    if (listingRes?.success && (listingRes.data || listingRes.venue)) {
+      const itemData = listingRes.data || listingRes.venue;
+      return {
+        id: itemData.id,
+        title: itemData.title || itemData.name,
+        subtitle: itemData.partner?.businessName || itemData.subCategory || itemData.category,
+        badge: itemData.category || 'Featured',
+        cornerTag: itemData.category || 'SPECIAL',
+        location: itemData.location || itemData.city || 'India',
+        itemType: 'BOOKING',
+        price: typeof itemData.price === 'number' ? itemData.price : (itemData.pricing || 1499),
+        priceUnit: itemData.pricingUnit || 'per booking',
+        image: Array.isArray(itemData.images) && itemData.images[0] ? itemData.images[0] : (itemData.imageUrl || 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80'),
+        images: itemData.images,
+        features: itemData.features || ['Verified Quality', 'Instant Digital Pass', 'Dedicated Coordination'],
+        description: itemData.description,
+        rating: itemData.rating || 4.9,
+        reviews: itemData.reviews || itemData.totalBookings || 12,
+        capacity: itemData.capacity || itemData.maxGuests,
+        minGuests: itemData.minGuests,
+        maxGuests: itemData.maxGuests || itemData.capacity,
+        baseHallPrice: itemData.baseHallPrice,
+        pricePerPlateVeg: itemData.pricePerPlateVeg || itemData.pricePerPlate,
+        pricePerPlateNonVeg: itemData.pricePerPlateNonVeg,
+        pricePerGuest: itemData.pricePerGuest,
+        supportedCelebrations: itemData.supportedCelebrations,
+        celebrationPricing: itemData.celebrationPricing,
+        amenitiesPolicy: itemData.amenitiesPolicy,
+        addOnServices: itemData.addOnServices,
+        customServices: itemData.customServices,
+        packages: itemData.packages,
+        mapUrl: itemData.mapUrl,
+        latitude: itemData.latitude,
+        longitude: itemData.longitude,
+      };
+    }
+  } catch (err) {}
 
   return null;
 }

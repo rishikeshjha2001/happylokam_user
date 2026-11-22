@@ -28,6 +28,8 @@ export interface DbVenue {
   reviews?: number;
   image: string;
   type: string;
+  category?: string;
+  subCategory?: string;
   city?: string;
   latitude?: number;
   longitude?: number;
@@ -36,10 +38,18 @@ export interface DbVenue {
   capacity?: number;
   minGuests?: number;
   maxGuests?: number;
+  baseHallPrice?: number;
+  pricePerPlateVeg?: number;
+  pricePerPlateNonVeg?: number;
+  pricePerGuest?: number;
   supportedCelebrations?: string[];
   celebrationPricing?: any;
   amenitiesPolicy?: any;
   addOnServices?: any[];
+  customServices?: any[];
+  packages?: any[];
+  description?: string;
+  images?: string[];
 }
 
 export interface DbPackage {

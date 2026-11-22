@@ -95,9 +95,29 @@ export const getVenues = async (category = 'All'): Promise<DbVenue[]> => {
         image: Array.isArray(item.images) && item.images[0]?.startsWith('http')
           ? item.images[0]
           : (typeof item.imageUrl === 'string' && item.imageUrl.startsWith('http') ? item.imageUrl : 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80'),
+        images: Array.isArray(item.images) ? item.images : (item.imageUrl ? [item.imageUrl] : []),
         type: item.type || item.category || 'Venue',
+        category: item.category || item.type || 'Venue',
+        subCategory: item.subCategory || '',
         city: item.city || 'India',
         amenities: item.features || [],
+        capacity: item.capacity || item.maxGuests,
+        minGuests: item.minGuests,
+        maxGuests: item.maxGuests || item.capacity,
+        baseHallPrice: item.baseHallPrice,
+        pricePerPlateVeg: item.pricePerPlateVeg || item.pricePerPlate,
+        pricePerPlateNonVeg: item.pricePerPlateNonVeg,
+        pricePerGuest: item.pricePerGuest,
+        supportedCelebrations: item.supportedCelebrations,
+        celebrationPricing: item.celebrationPricing,
+        amenitiesPolicy: item.amenitiesPolicy,
+        addOnServices: item.addOnServices,
+        customServices: item.customServices,
+        packages: item.packages,
+        description: item.description,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        mapUrl: item.mapUrl,
       }));
     }
     return [];

@@ -106,15 +106,31 @@ function formatSelectedDateHuman(dateStr: string): string {
   }
 }
 
-export function normalizeCategory(cat: string = ''): 'VENUE' | 'CATERING' | 'PHOTOGRAPHY' | 'DJ_MUSIC' | 'DECORATION' | 'MAKEUP' | 'PRIEST_PANDIT' | 'OTHER' {
-  const c = cat.toUpperCase();
-  if (c.includes('VENUE') || c.includes('BANQUET') || c.includes('HALL') || c.includes('RESORT') || c.includes('LAWN')) return 'VENUE';
-  if (c.includes('CATER') || c.includes('BUFFET') || c.includes('FOOD')) return 'CATERING';
-  if (c.includes('PHOTO') || c.includes('CINEMA') || c.includes('VIDEO')) return 'PHOTOGRAPHY';
+export function normalizeCategory(cat: string = '', amenitiesPolicy?: any): 'VENUE' | 'CATERING' | 'PHOTOGRAPHY' | 'DJ_MUSIC' | 'DECORATION' | 'MAKEUP' | 'PRIEST_PANDIT' | 'OTHER' {
+  let p: any = {};
+  if (amenitiesPolicy) {
+    p = typeof amenitiesPolicy === 'string' ? (() => { try { return JSON.parse(amenitiesPolicy); } catch { return {}; } })() : amenitiesPolicy;
+  }
+
+  // 1. First priority: Structural field fingerprints from partner amenitiesPolicy
+  if (p.teamSizePhoto || p.deliveryWeeksPhoto || p.deliverablesPhoto) return 'PHOTOGRAPHY';
+  if (p.soundSetupTier || p.soundSystemTier || p.specialFxRates || p.eventHoursDJ) return 'DJ_MUSIC';
+  if (p.floralType || p.stageDimensions || p.customNeonText !== undefined) return 'DECORATION';
+  if (p.bridalMakeupType || p.makeupTechnique || p.familyMakeupRatePerPerson || p.isDoorstepAvailable !== undefined) return 'MAKEUP';
+  if (p.vedicTradition || p.hawanSamagriPrice || p.hawanSamagriIncluded !== undefined) return 'PRIEST_PANDIT';
+  if (p.isPureVegOnly !== undefined || p.serviceStyle || p.cuisines || p.minDiningGuests) return 'CATERING';
+  if (p.bridalRoomWithAC !== undefined || p.parkingCapacityCars || p.outsideCateringAllowed !== undefined) return 'VENUE';
+
+  // 2. Second priority: Comprehensive string matching across all tags, titles and categories
+  const c = String(cat).toUpperCase();
+  if (c.includes('PHOTO') || c.includes('CINEMA') || c.includes('VIDEO') || c.includes('CAM')) return 'PHOTOGRAPHY';
   if (c.includes('DJ') || c.includes('MUSIC') || c.includes('SOUND') || c.includes('AUDIO')) return 'DJ_MUSIC';
-  if (c.includes('DECOR') || c.includes('FLORAL') || c.includes('MANDAP') || c.includes('STAGE')) return 'DECORATION';
-  if (c.includes('MAKEUP') || c.includes('BEAUTY') || c.includes('MEHENDI') || c.includes('MEHNDI')) return 'MAKEUP';
-  if (c.includes('PRIEST') || c.includes('PANDIT') || c.includes('PUJA') || c.includes('PUROHIT')) return 'PRIEST_PANDIT';
+  if (c.includes('DECOR') || c.includes('FLORAL') || c.includes('MANDAP') || c.includes('STAGE') || c.includes('LIGHTING')) return 'DECORATION';
+  if (c.includes('MAKEUP') || c.includes('BEAUTY') || c.includes('MEHENDI') || c.includes('MEHNDI') || c.includes('SALON') || c.includes('COSMET')) return 'MAKEUP';
+  if (c.includes('PRIEST') || c.includes('PANDIT') || c.includes('PUJA') || c.includes('PUROHIT') || c.includes('VEDIC')) return 'PRIEST_PANDIT';
+  if (c.includes('CATER') || c.includes('BUFFET') || c.includes('FOOD') || c.includes('DINING') || c.includes('FEAST')) return 'CATERING';
+  if (c.includes('VENUE') || c.includes('BANQUET') || c.includes('HALL') || c.includes('RESORT') || c.includes('LAWN') || c.includes('PALACE') || c.includes('HOTEL')) return 'VENUE';
+
   return 'OTHER';
 }
 
@@ -134,6 +150,7 @@ export default function ItemDetailScreen() {
     capacity?: string;
     minGuests?: string;
     maxGuests?: string;
+    category?: string;
     baseHallPrice?: string;
     pricePerPlateVeg?: string;
     pricePerPlateNonVeg?: string;
@@ -254,8 +271,23 @@ export default function ItemDetailScreen() {
       const defaultTomorrow = tomorrow.toISOString().split('T')[0];
 
       if (params.id && !params.id.startsWith('mock_')) {
-        const fetched = await getAdminSectionItemById(params.id);
+        const fetched: any = await getAdminSectionItemById(params.id);
         if (fetched) {
+          if (typeof fetched.amenitiesPolicy === 'string') {
+            try { fetched.amenitiesPolicy = JSON.parse(fetched.amenitiesPolicy); } catch {}
+          }
+          if (typeof fetched.celebrationPricing === 'string') {
+            try { fetched.celebrationPricing = JSON.parse(fetched.celebrationPricing); } catch {}
+          }
+          if (typeof fetched.addOnServices === 'string') {
+            try { fetched.addOnServices = JSON.parse(fetched.addOnServices); } catch {}
+          }
+          if (typeof fetched.customServices === 'string') {
+            try { fetched.customServices = JSON.parse(fetched.customServices); } catch {}
+          }
+          if (typeof fetched.packages === 'string') {
+            try { fetched.packages = JSON.parse(fetched.packages); } catch {}
+          }
           setItem(fetched);
           if (fetched.availableDates && fetched.availableDates.length > 0) {
             setSelectedDate(fetched.availableDates[0]);
@@ -534,7 +566,10 @@ export default function ItemDetailScreen() {
     .filter((a) => selectedAddons.includes(a.id))
     .reduce((sum, a) => sum + Number(a.price), 0);
 
-  const normalizedCat = normalizeCategory(item.category || item.type || '');
+  const rawCatHint = `${item.category || ''} ${item.type || ''} ${item.cornerTag || ''} ${item.tag || ''} ${item.badge || ''} ${item.title || ''} ${item.subtitle || ''} ${params.category || ''}`;
+  const rawPolicy = item.amenitiesPolicy || params.amenitiesPolicy;
+  const policyMeta = typeof rawPolicy === 'string' ? (() => { try { return JSON.parse(rawPolicy); } catch { return {}; } })() : (rawPolicy || {});
+  const normalizedCat = normalizeCategory(rawCatHint, policyMeta);
   const isVenue = normalizedCat === 'VENUE';
   const isCatering = normalizedCat === 'CATERING';
   const isPhoto = normalizedCat === 'PHOTOGRAPHY';
@@ -543,8 +578,6 @@ export default function ItemDetailScreen() {
   const isMakeup = normalizedCat === 'MAKEUP';
   const isPandit = normalizedCat === 'PRIEST_PANDIT';
   const isOther = !isVenue && !isCatering && !isPhoto && !isDJ && !isDecor && !isMakeup && !isPandit;
-
-  const policyMeta = item.amenitiesPolicy || {};
   const specialFx = policyMeta.specialFxRates || {};
   const djFxSubtotal = (djFxPyroSelected ? Number(specialFx.coldPyroPrice || 4000) : 0) +
     (djFxDryIceSelected ? Number(specialFx.dryIcePrice || 5000) : 0) +
@@ -2016,7 +2049,7 @@ export default function ItemDetailScreen() {
           {/* PARTNER-VERIFIED CATEGORY SPECIFICATIONS (USER VIEW)           */}
           {/* ============================================================== */}
           {(() => {
-            const p = item.amenitiesPolicy || {};
+            const p = typeof item.amenitiesPolicy === 'string' ? (() => { try { return JSON.parse(item.amenitiesPolicy); } catch { return {}; } })() : (item.amenitiesPolicy || policyMeta || {});
 
             // 1. PHOTOGRAPHY & CINEMA
             if (isPhoto) {
@@ -2569,28 +2602,145 @@ export default function ItemDetailScreen() {
               );
             }
 
-            // 7. VENUE FALLBACK
-            if (!isVenue) return null;
-            const cars = p.parkingCapacityCars !== undefined ? p.parkingCapacityCars : (item.capacity ? Math.round(Number(item.capacity) * 0.25) : 80);
-            const bikes = p.parkingCapacityBikes !== undefined ? p.parkingCapacityBikes : (item.capacity ? Math.round(Number(item.capacity) * 0.5) : 150);
-            const hasValet = p.valetAvailable ?? true;
-            const hasAc = p.centralAc !== false;
-            const hasDg = p.powerBackup !== false;
-            const bridal = p.bridalRoomsCount !== undefined ? p.bridalRoomsCount : 2;
-            const guestR = p.guestRoomsCount !== undefined ? p.guestRoomsCount : 4;
-            const djCutoff = p.djCutoffTime || '10:30 PM';
-            const djPol = p.djPolicy || 'VENUE_DJ_ONLY';
-            const catPol = p.cateringPolicy || 'BOTH_AVAILABLE';
-            const alcPol = p.alcoholPolicy || 'PERMITTED_WITH_LICENSE';
-            const outDec = p.outsideDecoratorAllowed !== false;
-            const cctv = p.cctvSecurity !== false;
+            // 7. VENUE SPECIFIC
+            if (isVenue) {
+              const cars = p.parkingCapacityCars !== undefined ? p.parkingCapacityCars : (item.capacity ? Math.round(Number(item.capacity) * 0.25) : 80);
+              const bikes = p.parkingCapacityBikes !== undefined ? p.parkingCapacityBikes : (item.capacity ? Math.round(Number(item.capacity) * 0.5) : 150);
+              const hasValet = p.valetAvailable ?? true;
+              const hasAc = p.centralAc !== false;
+              const hasDg = p.powerBackup !== false;
+              const bridal = p.bridalRoomsCount !== undefined ? p.bridalRoomsCount : 2;
+              const guestR = p.guestRoomsCount !== undefined ? p.guestRoomsCount : 4;
+              const djCutoff = p.djCutoffTime || '10:30 PM';
+              const djPol = p.djPolicy || 'VENUE_DJ_ONLY';
+              const catPol = p.cateringPolicy || 'BOTH_AVAILABLE';
+              const alcPol = p.alcoholPolicy || 'PERMITTED_WITH_LICENSE';
+              const outDec = p.outsideDecoratorAllowed !== false;
+              const cctv = p.cctvSecurity !== false;
+
+              return (
+                <View style={styles.sectionBlock}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <Car size={18} color="#e11d48" />
+                      <Text style={styles.sectionTitle}>Venue Amenities & Parking</Text>
+                    </View>
+                    <View style={styles.verifiedBadge}>
+                      <ShieldCheck size={12} color="#059669" />
+                      <Text style={styles.verifiedBadgeText}>Partner Verified</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.amenitiesGrid}>
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#eff6ff' }]}>
+                        <Car size={18} color="#2563eb" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{cars} Cars</Text>
+                        <Text style={styles.amenityCardLabel}>Car Parking Capacity</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#f0fdf4' }]}>
+                        <Car size={18} color="#16a34a" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{bikes} Bikes</Text>
+                        <Text style={styles.amenityCardLabel}>Two-Wheeler Space</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fdf2f8' }]}>
+                        <Users size={18} color="#db2777" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{hasValet ? 'Complimentary' : 'Self Parking'}</Text>
+                        <Text style={styles.amenityCardLabel}>Valet Attendants</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fff7ed' }]}>
+                        <Wind size={18} color="#ea580c" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{hasAc ? 'Central AC' : 'Standard Air'}</Text>
+                        <Text style={styles.amenityCardLabel}>Climate Conditioning</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fefce8' }]}>
+                        <Zap size={18} color="#ca8a04" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{hasDg ? '100% DG Sync' : 'Inverter Standby'}</Text>
+                        <Text style={styles.amenityCardLabel}>Generator Backup</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#f3e8ff' }]}>
+                        <Bed size={18} color="#9333ea" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal}>{bridal} AC Rooms</Text>
+                        <Text style={styles.amenityCardLabel}>Bridal Suites</Text>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.policiesCard}>
+                    <Text style={styles.policiesCardTitle}>Celebration Rules & Policies</Text>
+
+                    <View style={styles.policyRow}>
+                      <Music size={15} color="#db2777" />
+                      <Text style={styles.policyKey}>DJ Music Cut-off:</Text>
+                      <Text style={styles.policyVal}>{djCutoff} ({djPol.replace(/_/g, ' ')})</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Utensils size={15} color="#16a34a" />
+                      <Text style={styles.policyKey}>Catering Policy:</Text>
+                      <Text style={styles.policyVal}>{catPol.replace(/_/g, ' ')}</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Info size={15} color="#ea580c" />
+                      <Text style={styles.policyKey}>Alcohol Policy:</Text>
+                      <Text style={styles.policyVal}>{alcPol.replace(/_/g, ' ')}</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <Sparkles size={15} color="#8b5cf6" />
+                      <Text style={styles.policyKey}>Outside Decorators:</Text>
+                      <Text style={styles.policyVal}>{outDec ? 'Allowed (No extra royalty)' : 'In-House Panels Only'}</Text>
+                    </View>
+
+                    <View style={styles.policyRow}>
+                      <ShieldCheck size={15} color="#059669" />
+                      <Text style={styles.policyKey}>Surveillance:</Text>
+                      <Text style={styles.policyVal}>{cctv ? '24/7 CCTV & Security Guards' : 'Standard Security'}</Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            }
+
+            // 8. OTHER SERVICES / GENERAL PARTNER SPECIFICATIONS
+            const generalFeatures: string[] = Array.isArray(item.features) && item.features.length > 0
+              ? item.features
+              : ['100% Quality Inspected', 'Instant Digital Booking Pass', 'Dedicated On-Site Coordination', 'Clear Rescheduling Policy'];
 
             return (
               <View style={styles.sectionBlock}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Car size={18} color="#e11d48" />
-                    <Text style={styles.sectionTitle}>Venue Amenities & Parking</Text>
+                    <Sparkles size={18} color="#e11d48" />
+                    <Text style={styles.sectionTitle}>Service Inclusions & Specifications</Text>
                   </View>
                   <View style={styles.verifiedBadge}>
                     <ShieldCheck size={12} color="#059669" />
@@ -2598,146 +2748,26 @@ export default function ItemDetailScreen() {
                   </View>
                 </View>
 
-                {/* 2-column Amenities & Parking Grid */}
                 <View style={styles.amenitiesGrid}>
-                  {/* Car Parking */}
-                  <View style={styles.amenityCard}>
-                    <View style={[styles.amenityIconCircle, { backgroundColor: '#eff6ff' }]}>
-                      <Car size={18} color="#2563eb" />
+                  {generalFeatures.map((feat: string, fIdx: number) => (
+                    <View key={fIdx} style={styles.amenityCard}>
+                      <View style={[styles.amenityIconCircle, { backgroundColor: '#fff1f2' }]}>
+                        <Check size={18} color="#e11d48" />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.amenityCardVal} numberOfLines={2}>{feat}</Text>
+                        <Text style={styles.amenityCardLabel}>Verified Inclusions #{fIdx + 1}</Text>
+                      </View>
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.amenityCardVal}>{cars}+ Cars</Text>
-                      <Text style={styles.amenityCardLabel}>Car Parking</Text>
-                    </View>
-                  </View>
-
-                  {/* Two-Wheeler Parking */}
-                  <View style={styles.amenityCard}>
-                    <View style={[styles.amenityIconCircle, { backgroundColor: '#ecfeff' }]}>
-                      <Car size={18} color="#0891b2" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.amenityCardVal}>{bikes}+ Bikes</Text>
-                      <Text style={styles.amenityCardLabel}>2-Wheeler Parking</Text>
-                    </View>
-                  </View>
-
-                  {/* Valet Parking */}
-                  <View style={styles.amenityCard}>
-                    <View style={[styles.amenityIconCircle, { backgroundColor: hasValet ? '#ecfdf5' : '#f1f5f9' }]}>
-                      <CheckCircle2 size={18} color={hasValet ? '#059669' : '#64748b'} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.amenityCardVal}>{hasValet ? 'Available' : 'Self Parking'}</Text>
-                      <Text style={styles.amenityCardLabel}>Valet Parking</Text>
-                    </View>
-                  </View>
-
-                  {/* Central AC */}
-                  <View style={styles.amenityCard}>
-                    <View style={[styles.amenityIconCircle, { backgroundColor: '#f0f9ff' }]}>
-                      <Wind size={18} color="#0284c7" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.amenityCardVal}>{hasAc ? 'Central AC' : 'Standard'}</Text>
-                      <Text style={styles.amenityCardLabel}>Air Conditioning</Text>
-                    </View>
-                  </View>
-
-                  {/* Power Backup */}
-                  <View style={styles.amenityCard}>
-                    <View style={[styles.amenityIconCircle, { backgroundColor: '#fffbeb' }]}>
-                      <Zap size={18} color="#d97706" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.amenityCardVal}>{hasDg ? '100% DG' : 'Standard'}</Text>
-                      <Text style={styles.amenityCardLabel}>Power Backup</Text>
-                    </View>
-                  </View>
-
-                  {/* Bridal Dressing Rooms */}
-                  <View style={styles.amenityCard}>
-                    <View style={[styles.amenityIconCircle, { backgroundColor: '#fff1f2' }]}>
-                      <Bed size={18} color="#e11d48" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.amenityCardVal}>{bridal} Rooms</Text>
-                      <Text style={styles.amenityCardLabel}>Bridal / Green AC</Text>
-                    </View>
-                  </View>
-
-                  {/* Guest Stay Rooms */}
-                  <View style={styles.amenityCard}>
-                    <View style={[styles.amenityIconCircle, { backgroundColor: '#f5f3ff' }]}>
-                      <Bed size={18} color="#7c3aed" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.amenityCardVal}>{guestR} Rooms</Text>
-                      <Text style={styles.amenityCardLabel}>Guest Stay Rooms</Text>
-                    </View>
-                  </View>
-
-                  {/* DJ & Sound Cutoff */}
-                  <View style={styles.amenityCard}>
-                    <View style={[styles.amenityIconCircle, { backgroundColor: '#fdf2f8' }]}>
-                      <Music size={18} color="#db2777" />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.amenityCardVal}>{djCutoff}</Text>
-                      <Text style={styles.amenityCardLabel}>DJ Music Curfew</Text>
-                    </View>
-                  </View>
+                  ))}
                 </View>
 
-                {/* Venue Policies & Inclusions Card */}
-                <View style={styles.policiesCard}>
-                  <Text style={styles.policiesCardTitle}>Venue Policies & Permissions</Text>
-
-                  {/* Catering Policy */}
-                  <View style={styles.policyRow}>
-                    <Utensils size={15} color="#475569" />
-                    <Text style={styles.policyKey}>Catering Policy:</Text>
-                    <Text style={styles.policyVal}>
-                      {catPol === 'IN_HOUSE_ONLY' ? 'In-House Catering Only' : catPol === 'OUTSIDE_ALLOWED' ? 'Outside Catering Allowed' : 'In-House & Outside Both Allowed'}
-                    </Text>
+                {item.description && (
+                  <View style={styles.policiesCard}>
+                    <Text style={styles.policiesCardTitle}>Partner Service Summary</Text>
+                    <Text style={{ fontSize: 13, color: '#475569', lineHeight: 20 }}>{item.description}</Text>
                   </View>
-
-                  {/* DJ Policy */}
-                  <View style={styles.policyRow}>
-                    <Music size={15} color="#475569" />
-                    <Text style={styles.policyKey}>DJ & Sound:</Text>
-                    <Text style={styles.policyVal}>
-                      {djPol === 'VENUE_DJ_ONLY' ? 'In-House DJ Setup' : djPol === 'OUTSIDE_ALLOWED' ? 'Outside DJ Allowed' : 'Music Not Permitted'}
-                    </Text>
-                  </View>
-
-                  {/* Outside Decorators */}
-                  <View style={styles.policyRow}>
-                    <Sparkles size={15} color="#475569" />
-                    <Text style={styles.policyKey}>Outside Decorators:</Text>
-                    <Text style={[styles.policyVal, { color: outDec ? '#15803d' : '#b91c1c' }]}>
-                      {outDec ? 'Allowed with prior notice' : 'Venue Decorators Only'}
-                    </Text>
-                  </View>
-
-                  {/* Alcohol Policy */}
-                  <View style={styles.policyRow}>
-                    <Clock size={15} color="#475569" />
-                    <Text style={styles.policyKey}>Bar & Alcohol:</Text>
-                    <Text style={styles.policyVal}>
-                      {alcPol === 'PERMITTED_WITH_LICENSE' ? 'Permitted (Govt License Required)' : alcPol === 'BYOB_ALLOWED' ? 'BYOB Permitted' : 'Strictly Not Permitted'}
-                    </Text>
-                  </View>
-
-                  {/* CCTV & Security */}
-                  <View style={styles.policyRow}>
-                    <ShieldCheck size={15} color="#475569" />
-                    <Text style={styles.policyKey}>Security & Safety:</Text>
-                    <Text style={styles.policyVal}>
-                      {cctv ? '24/7 Monitored CCTV & Security Guards' : 'Standard Security'}
-                    </Text>
-                  </View>
-                </View>
+                )}
               </View>
             );
           })()}
