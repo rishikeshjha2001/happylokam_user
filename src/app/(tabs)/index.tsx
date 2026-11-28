@@ -49,6 +49,8 @@ import {
   QrCode,
   Building2,
   Users,
+  ShieldCheck,
+  CheckCircle2,
 } from 'lucide-react-native';
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
@@ -76,6 +78,11 @@ import AdvancedFilterModal, {
 } from '../../components/AdvancedFilterModal';
 import OtaSync from '../../services/otaSync';
 import MLRecommendation, { MLRecommendationResult } from '../../services/mlRecommendationEngine';
+import {
+  PRIMARY_CELEBRATION_TABS,
+  DEFAULT_ALL_SUBCATEGORIES,
+  OCCASION_HIERARCHIES,
+} from '../../constants/celebrationHierarchy';
 
 const { width } = Dimensions.get('window');
 
@@ -902,28 +909,108 @@ export default function HomeTab() {
             </ScrollView>
           </View>
 
-          {/* ========================================== */}
-          {/* QUICK CATEGORIES ROW                      */}
-          {/* ========================================== */}
-          <View style={styles.quickCatRow}>
-            {QUICK_CATEGORIES.map((cat) => (
-              <TouchableOpacity
-                key={cat.id}
-                style={styles.quickCatItem}
-                onPress={() =>
-                  router.push({
-                    pathname: '/(tabs)/explore',
-                    params: { category: cat.name },
-                  })
-                }
-                activeOpacity={0.8}
-              >
-                <View style={[styles.quickCatIconBox, { backgroundColor: cat.bg, borderColor: cat.border }]}>
-                  <cat.icon size={24} color={cat.color} />
+          {/* ============================================================== */}
+          {/* 1. CELEBRATION OCCASIONS SHOWCASE CAROUSEL                     */}
+          {/* ============================================================== */}
+          <View style={{ marginTop: 6, marginBottom: 18 }}>
+            <View style={styles.sectionHeaderRow}>
+              <View>
+                <View style={[styles.secCustomTagPill, { backgroundColor: '#ffe4e6', borderColor: '#fecdd3' }]}>
+                  <Text style={[styles.secCustomTagText, { color: '#e11d48' }]}>👑 PLAN BY OCCASION</Text>
                 </View>
-                <Text style={styles.quickCatName}>{cat.name}</Text>
+                <Text style={styles.sectionTitle}>Celebrations & Events</Text>
+                <Text style={styles.sectionSubtitle}>Handcrafted venues, dining & services for your event</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.viewAllRow}
+                onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'All' } })}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.viewAllText}>Explore All</Text>
+                <ChevronRight size={14} color="#e11d48" />
               </TouchableOpacity>
-            ))}
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.celebrationCardsScroll}
+            >
+              {PRIMARY_CELEBRATION_TABS.filter((t) => t.id !== 'ALL').map((celeb) => {
+                const hierarchy = OCCASION_HIERARCHIES[celeb.id];
+                const badgeTag = hierarchy?.badgeTag || '✨ Verified';
+                const subCount = hierarchy?.subCategories?.length || 8;
+                return (
+                  <TouchableOpacity
+                    key={`celeb-showcase-${celeb.id}`}
+                    style={styles.celebOccasionCard}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/(tabs)/explore',
+                        params: { celebration: celeb.id },
+                      })
+                    }
+                    activeOpacity={0.88}
+                  >
+                    <View style={styles.celebIconCircle}>
+                      <Text style={styles.celebEmojiText}>{celeb.icon}</Text>
+                    </View>
+                    <View style={styles.celebCardInfo}>
+                      <View style={styles.celebBadgeTag}>
+                        <Text style={styles.celebBadgeTagText} numberOfLines={1}>{badgeTag}</Text>
+                      </View>
+                      <Text style={styles.celebCardTitle} numberOfLines={1}>{celeb.label}</Text>
+                      <Text style={styles.celebCardSub} numberOfLines={1}>
+                        {subCount} Services • Curated
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* ============================================================== */}
+          {/* 2. CELEBRATION SERVICES QUICK RIBBON                            */}
+          {/* ============================================================== */}
+          <View style={{ marginBottom: 18 }}>
+            <View style={styles.sectionHeaderRow}>
+              <View>
+                <View style={[styles.secCustomTagPill, { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }]}>
+                  <Text style={[styles.secCustomTagText, { color: '#16a34a' }]}>✨ ALL SERVICES</Text>
+                </View>
+                <Text style={styles.sectionTitle}>Browse by Service</Text>
+                <Text style={styles.sectionSubtitle}>Mandaps, catering feasts, 4K photographers & decor</Text>
+              </View>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.serviceRibbonScroll}
+            >
+              {DEFAULT_ALL_SUBCATEGORIES.filter((s) => s.id !== 'all-services').map((sub) => (
+                <TouchableOpacity
+                  key={`srv-chip-${sub.id}`}
+                  style={styles.serviceRibbonChip}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/(tabs)/explore',
+                      params: { subCategory: sub.id },
+                    })
+                  }
+                  activeOpacity={0.85}
+                >
+                  <View style={styles.serviceChipIconBox}>
+                    <Text style={styles.serviceChipEmoji}>{sub.icon}</Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.serviceChipLabel} numberOfLines={1}>{sub.label}</Text>
+                    <Text style={styles.serviceChipTagline} numberOfLines={1}>{sub.tagline || 'Verified Vendors'}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
 
           {/* ========================================== */}
@@ -982,6 +1069,12 @@ export default function HomeTab() {
                           <Text style={styles.recMatchScoreText}>{rec.matchScore}% Match</Text>
                         </View>
 
+                        {/* Verified Partner Badge */}
+                        <View style={styles.cardVerifiedPill}>
+                          <ShieldCheck size={10} color="#059669" />
+                          <Text style={styles.cardVerifiedText}>Verified</Text>
+                        </View>
+
                         <TouchableOpacity
                           style={styles.likeBtn}
                           onPress={() => toggleLike(it)}
@@ -1015,6 +1108,20 @@ export default function HomeTab() {
                           ) : null}
                         </TouchableOpacity>
 
+                        {/* Capacity Badge */}
+                        {((it as any).capacity || (it as any).maxGuests) ? (
+                          <View style={styles.cardCapacityRow}>
+                            <View style={styles.cardCapacityBadge}>
+                              <Users size={11} color="#2563eb" style={{ marginRight: 4 }} />
+                              <Text style={styles.cardCapacityText}>
+                                {(it as any).minGuests
+                                  ? `${(it as any).minGuests} – ${(it as any).capacity || (it as any).maxGuests} Guests`
+                                  : `Up to ${(it as any).capacity || (it as any).maxGuests} Guests`}
+                              </Text>
+                            </View>
+                          </View>
+                        ) : null}
+
                         {/* XAI Recommendation Reason Pill */}
                         {rec.reasons.length > 0 && (
                           <View style={styles.recReasonPill}>
@@ -1032,6 +1139,9 @@ export default function HomeTab() {
                             <Text style={styles.startsAtText}>From</Text>
                             <Text style={styles.priceValue}>
                               {typeof it.price === 'number' ? `₹${it.price.toLocaleString('en-IN')}` : it.price}
+                            </Text>
+                            <Text style={styles.priceUnitLabel}>
+                              / {it.priceUnit || ((it as any).itemType === 'TICKET' ? 'pass' : (it as any).pricePerPlateVeg ? 'plate' : 'day')}
                             </Text>
                           </View>
                         </View>
@@ -1173,6 +1283,12 @@ export default function HomeTab() {
                         })()}
                         <View style={styles.cardImageOverlay} />
 
+                        {/* Verified Partner Badge */}
+                        <View style={styles.cardVerifiedPill}>
+                          <ShieldCheck size={10} color="#059669" />
+                          <Text style={styles.cardVerifiedText}>Verified</Text>
+                        </View>
+
                         {it.cornerTag ? (
                           <View style={styles.cardCornerTagBadge}>
                             <Text style={styles.cardCornerTagText}>{it.cornerTag.toUpperCase()}</Text>
@@ -1266,6 +1382,9 @@ export default function HomeTab() {
                             <Text style={styles.priceValue}>
                               {typeof it.price === 'number' ? `₹${it.price.toLocaleString('en-IN')}` : it.price}
                             </Text>
+                            <Text style={styles.priceUnitLabel}>
+                              / {it.priceUnit || ((it as any).itemType === 'TICKET' ? 'pass' : (it as any).pricePerPlateVeg ? 'plate' : 'day')}
+                            </Text>
                           </View>
                         </View>
 
@@ -1334,6 +1453,12 @@ export default function HomeTab() {
                           );
                         })()}
                         <View style={styles.cardImageOverlay} />
+
+                        {/* Verified Partner Badge */}
+                        <View style={styles.cardVerifiedPill}>
+                          <ShieldCheck size={10} color="#059669" />
+                          <Text style={styles.cardVerifiedText}>Verified</Text>
+                        </View>
 
                         <TouchableOpacity
                           style={styles.likeBtn}
@@ -1458,6 +1583,12 @@ export default function HomeTab() {
                           );
                         })()}
                         <View style={styles.cardImageOverlay} />
+
+                        {/* Verified Partner Badge */}
+                        <View style={styles.cardVerifiedPill}>
+                          <ShieldCheck size={10} color="#059669" />
+                          <Text style={styles.cardVerifiedText}>Verified</Text>
+                        </View>
 
                         <TouchableOpacity
                           style={styles.likeBtn}
@@ -2319,6 +2450,151 @@ const styles = StyleSheet.create({
     color: '#e11d48',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
+  },
+
+  // Celebration Occasions Showcase
+  celebrationCardsScroll: {
+    paddingHorizontal: 20,
+    gap: 12,
+    paddingBottom: 4,
+  },
+  celebOccasionCard: {
+    width: 155,
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+    alignItems: 'flex-start',
+  },
+  celebIconCircle: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: '#fff1f2',
+    borderWidth: 1,
+    borderColor: '#ffe4e6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  celebEmojiText: {
+    fontSize: 22,
+  },
+  celebCardInfo: {
+    width: '100%',
+  },
+  celebBadgeTag: {
+    backgroundColor: '#f8fafc',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    alignSelf: 'flex-start',
+    marginBottom: 4,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  celebBadgeTagText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#64748b',
+    textTransform: 'uppercase',
+  },
+  celebCardTitle: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#0f172a',
+    letterSpacing: -0.2,
+    marginBottom: 2,
+  },
+  celebCardSub: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#94a3b8',
+  },
+
+  // Service Ribbon
+  serviceRibbonScroll: {
+    paddingHorizontal: 20,
+    gap: 10,
+    paddingBottom: 4,
+  },
+  serviceRibbonChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 1,
+    gap: 10,
+    minWidth: 165,
+    maxWidth: 210,
+  },
+  serviceChipIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: '#f8fafc',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  serviceChipEmoji: {
+    fontSize: 18,
+  },
+  serviceChipLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  serviceChipTagline: {
+    fontSize: 10,
+    fontWeight: '500',
+    color: '#64748b',
+    marginTop: 1,
+  },
+
+  // Verified Badge on Card Image
+  cardVerifiedPill: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  cardVerifiedText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#059669',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  priceUnitLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#94a3b8',
+    marginLeft: 2,
   },
 
   // Horizontal Card

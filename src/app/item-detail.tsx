@@ -1354,11 +1354,17 @@ export default function ItemDetailScreen() {
             </View>
           )}
 
-          {/* Type Pill & Photo Index Indicator */}
+          {/* Type Pill, Verified Host Badge & Photo Index Indicator */}
           <View style={styles.heroBottomRow}>
-            <View style={styles.typePill}>
-              {isTicket ? <Ticket size={12} color="#ffffff" /> : <Calendar size={12} color="#ffffff" />}
-              <Text style={styles.typePillText}>{item.type || 'EXPERIENCE'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={styles.typePill}>
+                {isTicket ? <Ticket size={12} color="#ffffff" /> : <Calendar size={12} color="#ffffff" />}
+                <Text style={styles.typePillText}>{item.type || 'EXPERIENCE'}</Text>
+              </View>
+              <View style={styles.verifiedPartnerPillDetail}>
+                <ShieldCheck size={11} color="#10b981" />
+                <Text style={styles.verifiedPartnerTextDetail}>Verified Partner</Text>
+              </View>
             </View>
 
             {fullGallery.length > 1 && (
@@ -4119,6 +4125,23 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 11,
     fontWeight: '700',
+    textTransform: 'uppercase',
+  },
+  verifiedPartnerPillDetail: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.4)',
+  },
+  verifiedPartnerTextDetail: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#34d399',
     textTransform: 'uppercase',
   },
   photoCountPill: {

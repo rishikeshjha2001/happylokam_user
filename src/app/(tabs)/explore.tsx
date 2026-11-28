@@ -30,6 +30,8 @@ import {
   LayoutGrid,
   List,
   Check,
+  ShieldCheck,
+  Users,
 } from 'lucide-react-native';
 import { DbCategory } from '../../constants/databaseModels';
 import { getVenues, getPackages, getCategories } from '../../services/api';
@@ -1518,10 +1520,16 @@ export default function ExploreTab() {
                       })()}
                       <View style={styles.cardCoverOverlay} />
 
-                      {/* Top Left Item Type Badge */}
-                      <View style={styles.cardTypePill}>
-                        {isTicket ? <Ticket size={11} color="#ffffff" /> : <Calendar size={11} color="#ffffff" />}
-                        <Text style={styles.cardTypePillText}>{isTicket ? 'DIGITAL PASS' : 'RESERVATION'}</Text>
+                      {/* Top Left Item Type Badge & Verified Badge */}
+                      <View style={{ position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 10 }}>
+                        <View style={styles.cardTypePill}>
+                          {isTicket ? <Ticket size={11} color="#ffffff" /> : <Calendar size={11} color="#ffffff" />}
+                          <Text style={styles.cardTypePillText}>{isTicket ? 'DIGITAL PASS' : 'RESERVATION'}</Text>
+                        </View>
+                        <View style={styles.cardVerifiedPillExplore}>
+                          <ShieldCheck size={10} color="#059669" />
+                          <Text style={styles.cardVerifiedTextExplore}>Verified</Text>
+                        </View>
                       </View>
 
                       {/* Top Right Corner Tag */}
@@ -2526,9 +2534,6 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
   cardTypePill: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -2536,6 +2541,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
+  },
+  cardVerifiedPillExplore: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+    borderRadius: 8,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  cardVerifiedTextExplore: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#059669',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
   },
   cardTypePillText: {
     fontSize: 10,
