@@ -197,14 +197,20 @@ export default function UserSidebar({ visible, onClose, user, onLogout }: UserSi
               }}
             >
               <View style={styles.avatarWrap}>
-                <Image
-                  source={{
-                    uri: user?.email
-                      ? `https://api.dicebear.com/7.x/notionists/png?seed=${encodeURIComponent(user.email)}`
-                      : 'https://api.dicebear.com/7.x/notionists/png?seed=happylokam',
-                  }}
-                  style={styles.avatar as any}
-                />
+                <View
+                  style={[
+                    styles.avatar as any,
+                    {
+                      backgroundColor: '#ffe4e6',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    },
+                  ]}
+                >
+                  <Text style={{ fontSize: 18, fontWeight: '900', color: '#e11d48' }}>
+                    {user?.name?.trim()?.[0]?.toUpperCase() || 'H'}
+                  </Text>
+                </View>
                 <View style={styles.onlineDot} />
               </View>
 

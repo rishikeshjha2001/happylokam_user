@@ -77,7 +77,7 @@ export default function AdminSectionModal({
   // Category Form States
   const [catName, setCatName] = useState('');
   const [catTag, setCatTag] = useState('');
-  const [catImage, setCatImage] = useState(PRESET_CELEBRATION_IMAGES[0].url);
+  const [catImage, setCatImage] = useState('');
   const [customCatImageUrl, setCustomCatImageUrl] = useState('');
 
   // Item Form States
@@ -92,7 +92,7 @@ export default function AdminSectionModal({
   const [availableDates, setAvailableDates] = useState('Today, Tomorrow, This Weekend');
   const [itemRating, setItemRating] = useState('4.9');
   const [itemTags, setItemTags] = useState('Mandap, Lawn, Valet');
-  const [selectedImage, setSelectedImage] = useState(PRESET_CELEBRATION_IMAGES[0].url);
+  const [selectedImage, setSelectedImage] = useState('');
   const [customImageUrl, setCustomImageUrl] = useState('');
 
   // Hero Banner Form States
@@ -102,7 +102,7 @@ export default function AdminSectionModal({
   const [bannerDesc, setBannerDesc] = useState('Book handcrafted birthday celebration passes & themes');
   const [bannerCtaText, setBannerCtaText] = useState('Explore Birthday Themes');
   const [bannerCtaLink, setBannerCtaLink] = useState('/explore?category=Birthday Themes');
-  const [bannerImage, setBannerImage] = useState(PRESET_CELEBRATION_IMAGES[0].url);
+  const [bannerImage, setBannerImage] = useState('');
   const [customBannerImageUrl, setCustomBannerImageUrl] = useState('');
 
   useEffect(() => {
@@ -523,36 +523,36 @@ export default function AdminSectionModal({
                   </TouchableOpacity>
                 </View>
 
-                {/* Preset Image Picker */}
-                <Text style={styles.inputLabel}>Select Cover Image</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imageScroll}>
-                  {PRESET_CELEBRATION_IMAGES.map((img) => {
-                    const isSelected = selectedImage === img.url && !customImageUrl;
-                    return (
-                      <TouchableOpacity
-                        key={img.label}
-                        onPress={() => {
-                          setSelectedImage(img.url);
-                          setCustomImageUrl('');
-                        }}
-                        style={[styles.imageThumbWrap, isSelected && styles.imageThumbSelected]}
-                      >
-                        <Image source={{ uri: img.url }} style={styles.imageThumb} />
-                        <Text style={styles.imageThumbLabel}>{img.label}</Text>
-                        {isSelected && (
-                          <View style={styles.selectedCheck}>
-                            <Check size={12} color="#ffffff" />
-                          </View>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
+                <Text style={styles.inputLabel}>Cover Image URL</Text>
+                {PRESET_CELEBRATION_IMAGES.length > 0 && (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imageScroll}>
+                    {PRESET_CELEBRATION_IMAGES.map((img) => {
+                      const isSelected = selectedImage === img.url && !customImageUrl;
+                      return (
+                        <TouchableOpacity
+                          key={img.label}
+                          onPress={() => {
+                            setSelectedImage(img.url);
+                            setCustomImageUrl('');
+                          }}
+                          style={[styles.imageThumbWrap, isSelected && styles.imageThumbSelected]}
+                        >
+                          <Image source={{ uri: img.url }} style={styles.imageThumb} />
+                          <Text style={styles.imageThumbLabel}>{img.label}</Text>
+                          {isSelected && (
+                            <View style={styles.selectedCheck}>
+                              <Check size={12} color="#ffffff" />
+                            </View>
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                )}
 
-                <Text style={styles.inputLabel}>Or Enter Custom Image URL</Text>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="https://images.unsplash.com/..."
+                  placeholder="https://api.happylokam.com/uploads/..."
                   placeholderTextColor="#94a3b8"
                   value={customImageUrl}
                   onChangeText={setCustomImageUrl}
@@ -589,35 +589,10 @@ export default function AdminSectionModal({
                   onChangeText={setCatTag}
                 />
 
-                <Text style={styles.inputLabel}>Select Category Cover Image</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imageScroll}>
-                  {PRESET_CELEBRATION_IMAGES.map((img) => {
-                    const isSelected = catImage === img.url && !customCatImageUrl;
-                    return (
-                      <TouchableOpacity
-                        key={img.label}
-                        onPress={() => {
-                          setCatImage(img.url);
-                          setCustomCatImageUrl('');
-                        }}
-                        style={[styles.imageThumbWrap, isSelected && styles.imageThumbSelected]}
-                      >
-                        <Image source={{ uri: img.url }} style={styles.imageThumb} />
-                        <Text style={styles.imageThumbLabel}>{img.label}</Text>
-                        {isSelected && (
-                          <View style={styles.selectedCheck}>
-                            <Check size={12} color="#ffffff" />
-                          </View>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-
-                <Text style={styles.inputLabel}>Or Enter Custom Category Image URL</Text>
+                <Text style={styles.inputLabel}>Category Cover Image URL</Text>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="https://images.unsplash.com/..."
+                  placeholder="https://api.happylokam.com/uploads/..."
                   placeholderTextColor="#94a3b8"
                   value={customCatImageUrl}
                   onChangeText={setCustomCatImageUrl}
@@ -732,30 +707,14 @@ export default function AdminSectionModal({
                   onChangeText={setItemTags}
                 />
 
-                <Text style={styles.inputLabel}>Cover Image</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imageScroll}>
-                  {PRESET_CELEBRATION_IMAGES.map((img) => {
-                    const isSelected = selectedImage === img.url && !customImageUrl;
-                    return (
-                      <TouchableOpacity
-                        key={img.label}
-                        onPress={() => {
-                          setSelectedImage(img.url);
-                          setCustomImageUrl('');
-                        }}
-                        style={[styles.imageThumbWrap, isSelected && styles.imageThumbSelected]}
-                      >
-                        <Image source={{ uri: img.url }} style={styles.imageThumb} />
-                        <Text style={styles.imageThumbLabel}>{img.label}</Text>
-                        {isSelected && (
-                          <View style={styles.selectedCheck}>
-                            <Check size={12} color="#ffffff" />
-                          </View>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
+                <Text style={styles.inputLabel}>Cover Image URL</Text>
+                <TextInput
+                  style={styles.textInput}
+                  placeholder="https://api.happylokam.com/uploads/..."
+                  placeholderTextColor="#94a3b8"
+                  value={customImageUrl}
+                  onChangeText={setCustomImageUrl}
+                />
               </View>
 
               <TouchableOpacity style={styles.submitBtn} onPress={handleSaveItem} activeOpacity={0.88}>
@@ -834,35 +793,10 @@ export default function AdminSectionModal({
 
               <View style={styles.cardSection}>
                 <Text style={styles.sectionHeaderLabel}>2. HERO BANNER IMAGE</Text>
-                <Text style={styles.inputLabel}>Select High-Impact Celebration Cover</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.imageScroll}>
-                  {PRESET_CELEBRATION_IMAGES.map((img) => {
-                    const isSelected = bannerImage === img.url && !customBannerImageUrl;
-                    return (
-                      <TouchableOpacity
-                        key={img.label}
-                        onPress={() => {
-                          setBannerImage(img.url);
-                          setCustomBannerImageUrl('');
-                        }}
-                        style={[styles.imageThumbWrap, isSelected && styles.imageThumbSelected]}
-                      >
-                        <Image source={{ uri: img.url }} style={styles.imageThumb} />
-                        <Text style={styles.imageThumbLabel}>{img.label}</Text>
-                        {isSelected && (
-                          <View style={styles.selectedCheck}>
-                            <Check size={12} color="#ffffff" />
-                          </View>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-
-                <Text style={[styles.inputLabel, { marginTop: 14 }]}>Or Enter Custom Image URL</Text>
+                <Text style={styles.inputLabel}>Enter Uploaded Hero Banner URL</Text>
                 <TextInput
                   style={styles.textInput}
-                  placeholder="https://images.unsplash.com/... or https://api.happylokam.com/uploads/..."
+                  placeholder="https://api.happylokam.com/uploads/..."
                   placeholderTextColor="#94a3b8"
                   value={customBannerImageUrl}
                   onChangeText={setCustomBannerImageUrl}

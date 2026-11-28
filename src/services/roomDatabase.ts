@@ -454,9 +454,27 @@ export const RoomDatabase = {
   async saveUserSession(user: RoomUser): Promise<void> {
     try {
       await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
-      await AsyncStorage.setItem(STORAGE_KEYS.TOKEN, user.token);
+      if (user?.token && user.token !== 'null' && user.token !== 'undefined') {
+        await AsyncStorage.setItem(STORAGE_KEYS.TOKEN, user.token);
+      }
     } catch (e) {
       console.warn('RoomDatabase.saveUserSession error:', e);
+    }
+  },
+
+  async getAuthToken(): Promise<string | null> {
+    try {
+      const stored = await AsyncStorage.getItem(STORAGE_KEYS.TOKEN);
+      if (stored && stored !== 'null' && stored !== 'undefined') {
+        return stored.trim();
+      }
+      const user = await this.getUserSession();
+      if (user?.token && user.token !== 'null' && user.token !== 'undefined') {
+        return user.token.trim();
+      }
+      return null;
+    } catch {
+      return null;
     }
   },
 
@@ -471,7 +489,7 @@ export const RoomDatabase = {
 
   async isAuthenticated(): Promise<boolean> {
     try {
-      const token = await AsyncStorage.getItem(STORAGE_KEYS.TOKEN);
+      const token = await this.getAuthToken();
       return !!token;
     } catch (error) {
       return false;

@@ -68,6 +68,11 @@ export default function BookingsTab() {
       setIsAuthenticated(authed);
       const local = await RoomDatabase.getBookings();
 
+      if (!authed) {
+        setBookings(local);
+        return;
+      }
+
       // Attempt live server fetch for online bookings
       let serverFetched = false;
       const verifiedList: RoomBooking[] = [];
@@ -76,6 +81,13 @@ export default function BookingsTab() {
           apiClient.get('/sections/bookings/my').catch(() => null),
           apiClient.get('/user/bookings').catch(() => null),
         ]);
+
+        const stillAuthed = await RoomDatabase.isAuthenticated();
+        if (!stillAuthed) {
+          setIsAuthenticated(false);
+          setBookings(local);
+          return;
+        }
 
         const resolveStatus = (st: string) => {
           const upper = String(st || '').toUpperCase();
@@ -86,9 +98,9 @@ export default function BookingsTab() {
           return 'CANCELLED';
         };
 
-        if (sectionsRes && typeof sectionsRes === 'object') {
+        if (sectionsRes && sectionsRes.success === true && (!sectionsRes.status || sectionsRes.status < 400)) {
           serverFetched = true;
-          if (sectionsRes?.success && Array.isArray(sectionsRes.data)) {
+          if (Array.isArray(sectionsRes.data)) {
             sectionsRes.data.forEach((sb: any) => {
               if (!verifiedList.some((c) => c.id === sb.id)) {
                 verifiedList.push({
@@ -112,9 +124,9 @@ export default function BookingsTab() {
           }
         }
 
-        if (userRes && typeof userRes === 'object') {
+        if (userRes && userRes.success === true && (!userRes.status || userRes.status < 400)) {
           serverFetched = true;
-          if (userRes?.success && userRes.data) {
+          if (userRes.data) {
             const { eventBookings, vendorBookings } = userRes.data;
             if (Array.isArray(eventBookings)) {
               eventBookings.forEach((eb: any) => {

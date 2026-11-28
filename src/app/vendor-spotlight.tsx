@@ -47,7 +47,7 @@ const VENDORS: Vendor[] = [
     reviewsCount: 142,
     experience: '12+ Years',
     startingPrice: '₹850 / Plate',
-    image: 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=800&q=80',
+    image: '',
     verified: true,
     specialty: 'Authentic Awadhi & Bihari Royal Cuisine for 1,000+ Guests',
   },
@@ -60,7 +60,7 @@ const VENDORS: Vendor[] = [
     reviewsCount: 88,
     experience: '8+ Years',
     startingPrice: '₹45,000 / Day',
-    image: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=800&q=80',
+    image: '',
     verified: true,
     specialty: '4K Ultra Drone Fly-throughs & Cinematic Wedding Teasers',
   },
@@ -73,7 +73,7 @@ const VENDORS: Vendor[] = [
     reviewsCount: 110,
     experience: '15+ Years',
     startingPrice: '₹60,000 / Event',
-    image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+    image: '',
     verified: true,
     specialty: 'Imported Orchid Stage Mandaps & Dynamic Architectural Lighting',
   },
@@ -86,7 +86,7 @@ const VENDORS: Vendor[] = [
     reviewsCount: 76,
     experience: '10+ Years',
     startingPrice: '₹35,000 / Night',
-    image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=800&q=80',
+    image: '',
     verified: true,
     specialty: 'Live Brass Symphony, Sufi Fusion & Dandiya Beats',
   },
@@ -203,7 +203,13 @@ export default function VendorSpotlightScreen() {
           <View style={styles.vendorList}>
             {filtered.map((vendor) => (
               <View key={vendor.id} style={styles.vendorCard}>
-                <Image source={{ uri: vendor.image }} style={styles.vendorImg} />
+                {vendor.image ? (
+                  <Image source={{ uri: vendor.image }} style={styles.vendorImg} />
+                ) : (
+                  <View style={[styles.vendorImg as any, { backgroundColor: '#1e293b', alignItems: 'center', justifyContent: 'center' }]}>
+                    <ShieldCheck size={28} color="#10b981" />
+                  </View>
+                )}
 
                 <View style={styles.vendorContent}>
                   <View style={styles.verifiedRow}>

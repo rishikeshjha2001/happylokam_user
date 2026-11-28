@@ -118,7 +118,7 @@ export default function FavoritesScreen() {
                   params: {
                     id: item.id,
                     title: item.title,
-                    price: String(item.price || 1499),
+                    price: String(Number(item.price) > 0 ? item.price : ''),
                     image: item.image,
                     type: item.type,
                     cornerTag: item.cornerTag,
@@ -129,9 +129,7 @@ export default function FavoritesScreen() {
             >
               <Image
                 source={{
-                  uri:
-                    item.image ||
-                    'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=400&q=80',
+                  uri: item.image || '',
                 }}
                 style={styles.cardImage}
               />
@@ -152,9 +150,11 @@ export default function FavoritesScreen() {
                     </Text>
                   </View>
                 )}
-                <Text style={styles.itemPrice}>
-                  ₹{(typeof item.price === 'number' ? item.price : 1499).toLocaleString('en-IN')}
-                </Text>
+                {typeof item.price === 'number' && item.price > 0 ? (
+                  <Text style={styles.itemPrice}>
+                    ₹{item.price.toLocaleString('en-IN')}
+                  </Text>
+                ) : null}
               </View>
 
               <TouchableOpacity

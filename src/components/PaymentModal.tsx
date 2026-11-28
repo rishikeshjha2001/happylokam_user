@@ -111,9 +111,18 @@ export default function PaymentModal({ visible, item, onClose, onSuccess }: Paym
   if (!item) return null;
 
   const isTicket = item.itemType === 'TICKET' || item.type?.toLowerCase().includes('ticket') || item.type?.toLowerCase().includes('pass');
-  const basePriceNum = typeof item.price === 'number' 
-    ? item.price 
-    : (parseInt(String(item.price).replace(/\D/g, ''), 10) || 499);
+  const parsePriceNum = (val: any, fallback = 0): number => {
+    if (typeof val === 'number') return val;
+    const raw = String(val || '').trim().toUpperCase();
+    if (!raw) return fallback;
+    if (raw.includes('L')) {
+      const n = parseFloat(raw.replace(/[^\d.]/g, ''));
+      return Number.isFinite(n) && n > 0 ? Math.round(n * 100000) : fallback;
+    }
+    const n = parseFloat(raw.replace(/[^\d.]/g, ''));
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
+  const basePriceNum = parsePriceNum(item.price, 0);
 
   const bookingDays = item.bookingDays || 1;
   const guestCount = item.guestCount || item.capacity || 100;
@@ -185,7 +194,9 @@ export default function PaymentModal({ visible, item, onClose, onSuccess }: Paym
         guestCount: numGuests,
         platesCount: numPlates,
         bookingDays: numDays,
-        customSubtotal: total,
+        customGrossTotal: grossTotal,
+        paymentMode: 'FULL',
+        walletPreDeducted: false,
         pricePerPlate: item.pricePerPlate,
         userName: guestName.trim(),
         userPhone: guestPhone.trim(),
@@ -212,9 +223,9 @@ export default function PaymentModal({ visible, item, onClose, onSuccess }: Paym
 
         // Determine user contact details accurately (using authentic user input)
         const userSession = await RoomDatabase.getUserSession();
-        const customerContact = guestPhone.trim().replace(/\D/g, '') || userSession?.phone || '9570729077';
-        const customerEmail = userSession?.email || 'customer@happylokam.com';
-        const customerName = guestName.trim() || userSession?.name || 'HappyLokam Guest';
+        const customerContact = guestPhone.trim().replace(/\D/g, '') || userSession?.phone || '';
+        const customerEmail = userSession?.email || '';
+        const customerName = guestName.trim() || userSession?.name || '';
 
         // Payment method mapping: 0 -> upi, 1 -> card, 2 -> netbanking
         const methodMap: Record<number, string> = {
@@ -307,13 +318,16 @@ export default function PaymentModal({ visible, item, onClose, onSuccess }: Paym
           throw new Error('Payment was not completed.');
         }
 
-        await verifyRazorpayPayment({
+        const verifyRes: any = await verifyRazorpayPayment({
           razorpay_order_id: orderId,
           razorpay_payment_id: paymentId,
           razorpay_signature: signature,
           sectionBookingId: confirmedServerId,
           amount: total,
         });
+        if (verifyRes && verifyRes.success === false) {
+          throw new Error(verifyRes.error || 'Payment verification failed on server.');
+        }
       }
 
       const confirmedTicketCode = bookingResult?.data?.ticketCode || bookingResult?.ticketCode;
@@ -465,12 +479,32 @@ export default function PaymentModal({ visible, item, onClose, onSuccess }: Paym
           >
             {/* Item Summary */}
             <View style={styles.itemCard}>
-              <Image
-                source={{
-                  uri: item.image || item.imageUrl || 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80',
-                }}
-                style={styles.itemImage}
-              />
+              {(() => {
+                const rawThumb =
+                  (typeof item.image === 'string' && item.image.trim()) ||
+                  (typeof item.imageUrl === 'string' && item.imageUrl.trim()) ||
+                  (Array.isArray(item.images) && typeof item.images[0] === 'string' && item.images[0].trim()) ||
+                  '';
+                const resolvedThumb = rawThumb
+                  ? rawThumb.startsWith('http') || rawThumb.startsWith('data:')
+                    ? rawThumb
+                    : rawThumb.startsWith('/')
+                      ? `https://happylokam.com${rawThumb}`
+                      : `https://happylokam.com/${rawThumb}`
+                  : '';
+                return resolvedThumb ? (
+                  <Image source={{ uri: resolvedThumb }} style={styles.itemImage} />
+                ) : (
+                  <View
+                    style={[
+                      styles.itemImage as any,
+                      { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
+                    ]}
+                  >
+                    <Sparkles size={20} color="#cbd5e1" />
+                  </View>
+                );
+              })()}
               <View style={styles.itemDetails}>
                 <View style={styles.typeBadgeRow}>
                   <View
@@ -599,7 +633,9 @@ export default function PaymentModal({ visible, item, onClose, onSuccess }: Paym
                 <Text style={styles.billLabel}>
                   {isTicket
                     ? `Ticket Pass (₹${basePriceNum} × ${quantity})`
-                    : `Celebration Service (${bookingDays} Day(s) • ${guestCount} Guests)`}
+                    : item.selectedPackage
+                    ? `🎁 Curated Package: ${item.selectedPackage.name}${item.selectedPackage.guests ? ` (up to ${item.selectedPackage.guests} guests)` : ''}`
+                    : `Celebration Service (${bookingDays} Day(s) • ${guestCount} Guests${item.vegPlatesCount > 0 ? ` • ${item.vegPlatesCount} Veg` : ''}${item.nonVegPlatesCount > 0 ? ` • ${item.nonVegPlatesCount} Non-Veg` : ''})`}
                 </Text>
                 <Text style={styles.billValue}>₹{subtotal.toLocaleString('en-IN')}</Text>
               </View>

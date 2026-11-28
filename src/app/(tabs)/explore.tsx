@@ -27,6 +27,9 @@ import {
   ChevronRight,
   Sparkles,
   User,
+  LayoutGrid,
+  List,
+  Check,
 } from 'lucide-react-native';
 import { DbCategory } from '../../constants/databaseModels';
 import { getVenues, getPackages, getCategories } from '../../services/api';
@@ -42,67 +45,45 @@ import SidebarDrawer from '../../components/SidebarDrawer';
 import WalletModal from '../../components/WalletModal';
 import OtaSync from '../../services/otaSync';
 import SwipeTabContainer from '../../components/SwipeTabContainer';
+import { resolvePhotoUri } from '../../utils/photo';
+import MLRecommendation from '../../services/mlRecommendationEngine';
+import {
+  detectOccasion,
+  OCCASION_HIERARCHIES,
+  OccasionHierarchy,
+  OccasionSubCategory,
+  PRIMARY_CELEBRATION_TABS,
+  DEFAULT_ALL_SUBCATEGORIES,
+  PrimaryCelebrationTab,
+} from '../../constants/celebrationHierarchy';
 
 const { width } = Dimensions.get('window');
 
-const BASE_CATEGORY_FILTERS = [
-  'All',
-  'Weddings',
-  'Wedding Themes',
-  'Wedding Offers',
-  'Birthdays',
-  'Birthday Themes',
-  'Haldi & Sangeet',
-  'Anniversary',
-  'Bachelor Party',
-  'Kitty Party',
-  'Pool Party',
-  'Cocktail Night',
-  'Office Events',
-  'Baby Shower',
-  'Festive Puja',
-  'Reunion',
-  'DJ & Sound',
-  'Bridal Makeup',
-  'Catering',
-  'Engagements',
-  'Choreography',
-  'Decor',
-  'Pandit',
-  'Venues',
-  'Photography',
-  'LokSafari',
-  'Packages',
-];
-
-const CATEGORY_EMOJIS: Record<string, string> = {
-  All: '🌟',
-  Weddings: '👑',
-  'Wedding Themes': '🏰',
-  'Wedding Offers': '🏷️',
-  Birthdays: '🎂',
-  'Birthday Themes': '🎈',
-  'Haldi & Sangeet': '💛',
-  Anniversary: '💑',
-  'Bachelor Party': '🎉',
-  'Kitty Party': '☕',
-  'Pool Party': '🏊‍♂️',
-  'Cocktail Night': '🍸',
-  'Office Events': '💼',
-  'Baby Shower': '👶',
-  'Festive Puja': '🪔',
-  Reunion: '🤝',
-  'DJ & Sound': '🎵',
-  'Bridal Makeup': '💄',
-  Catering: '🍛',
-  Engagements: '💍',
-  Choreography: '💃',
-  Decor: '🌸',
-  Pandit: '🪔',
-  Venues: '🏰',
-  Photography: '📸',
-  LokSafari: '🌿',
-  Packages: '🎁',
+const resolveCelebrationTab = (val?: string): string => {
+  if (!val) return 'ALL';
+  const clean = val.trim().toLowerCase();
+  if (clean === 'all' || clean === 'all celebrations') return 'ALL';
+  const directMatch = PRIMARY_CELEBRATION_TABS.find(
+    (t) => t.id.toLowerCase() === clean || t.label.toLowerCase() === clean
+  );
+  if (directMatch) return directMatch.id;
+  const detected = detectOccasion('', clean);
+  if (detected) return detected.id;
+  if (clean.includes('wedding') || clean.includes('mandap') || clean.includes('shaadi')) return 'WEDDING';
+  if (clean.includes('birthday') || clean.includes('bday')) return 'BIRTHDAY';
+  if (clean.includes('corporate') || clean.includes('office')) return 'CORPORATE';
+  if (clean.includes('haldi') || clean.includes('sangeet')) return 'HALDI_SANGEET';
+  if (clean.includes('anniversary')) return 'ANNIVERSARY';
+  if (clean.includes('restro') || clean.includes('restaurant') || clean.includes('cafe') || clean.includes('dining')) return 'RESTAURANT';
+  if (clean.includes('cater')) return 'CATERING';
+  if (clean.includes('venue') || clean.includes('banquet') || clean.includes('hall')) return 'VENUE';
+  if (clean.includes('bachelor')) return 'BACHELOR_PARTY';
+  if (clean.includes('kitty')) return 'KITTY_PARTY';
+  if (clean.includes('pool')) return 'POOL_PARTY';
+  if (clean.includes('puja') || clean.includes('katha') || clean.includes('festive')) return 'FESTIVE_PUJA';
+  if (clean.includes('baby')) return 'BABY_SHOWER';
+  if (clean.includes('reunion') || clean.includes('farewell')) return 'REUNION';
+  return 'ALL';
 };
 
 const TRENDING_SEARCH_PROMPTS = [
@@ -115,13 +96,26 @@ const TRENDING_SEARCH_PROMPTS = [
   { label: '⚡ Big Deals', query: 'offer' },
 ];
 
+const QUICK_FILTER_PILLS = [
+  { id: 'pure_veg', label: '🥦 Pure Veg' },
+  { id: 'under_50k', label: '💰 Under ₹50K' },
+  { id: 'rating_45', label: '⭐ 4.5+ Rating' },
+  { id: 'near_me', label: '📍 Near Me (GPS)' },
+  { id: 'ac_hall', label: '❄️ Central AC' },
+  { id: 'valet', label: '🅿️ Valet Parking' },
+  { id: 'packages_only', label: '🎁 Combos Only' },
+];
+
 const formatDisplayPrice = (priceVal: any, unit?: string, isTicket?: boolean) => {
-  if (priceVal === undefined || priceVal === null || priceVal === '') return '₹1,499';
+  // Never show fake/hardcoded fallback prices — only show real uploaded data
+  if (priceVal === undefined || priceVal === null || priceVal === '' || priceVal === 0) return '';
   let formatted = '';
   if (typeof priceVal === 'number') {
+    if (priceVal <= 0) return '';
     formatted = `₹${priceVal.toLocaleString('en-IN')}`;
   } else {
     const s = String(priceVal).trim();
+    if (!s || s === '0') return '';
     formatted = s.startsWith('₹') ? s : `₹${s}`;
   }
   const resolvedUnit = unit || (isTicket ? 'pass' : 'package');
@@ -132,6 +126,8 @@ export default function ExploreTab() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{
     category?: string;
+    celebration?: string;
+    subCategory?: string;
     search?: string;
     priceRange?: string;
     sortBy?: 'featured' | 'price_low' | 'price_high' | 'rating';
@@ -141,7 +137,8 @@ export default function ExploreTab() {
     amenities?: string;
   }>();
 
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [selectedCelebrationTab, setSelectedCelebrationTab] = useState<string>('ALL');
+  const [selectedSubCategory, setSelectedSubCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [categories, setCategories] = useState<DbCategory[]>([]);
   const [venues, setVenues] = useState<any[]>([]);
@@ -149,36 +146,68 @@ export default function ExploreTab() {
   const [adminItems, setAdminItems] = useState<any[]>([]);
   const [likedIds, setLikedIds] = useState<string[]>([]);
   const [userCoords, setUserCoords] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
 
   // Advanced Filters State
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
+
+  const activeOccasionHierarchy = useMemo(() => {
+    if (selectedCelebrationTab !== 'ALL') {
+      return OCCASION_HIERARCHIES[selectedCelebrationTab] || null;
+    }
+    if (searchQuery.trim()) {
+      return detectOccasion(searchQuery, '') || null;
+    }
+    return null;
+  }, [selectedCelebrationTab, searchQuery]);
+
+  const currentSubCategories: OccasionSubCategory[] = useMemo(() => {
+    if (activeOccasionHierarchy) {
+      return activeOccasionHierarchy.subCategories;
+    }
+    return DEFAULT_ALL_SUBCATEGORIES;
+  }, [activeOccasionHierarchy]);
+
+  const selectedSubCategoryItem = useMemo(() => {
+    if (selectedSubCategory === 'ALL') return null;
+    return currentSubCategories.find((s) => s.id === selectedSubCategory) || null;
+  }, [selectedSubCategory, currentSubCategories]);
+
+  const handleSelectSubCategory = (sub: OccasionSubCategory) => {
+    setSelectedSubCategory(sub.id);
+    router.push({
+      pathname: '/subcategory-items',
+      params: {
+        celebration: selectedCelebrationTab,
+        subCategory: sub.id,
+        subCategoryLabel: sub.label,
+        subCategoryIcon: sub.icon,
+        subCategoryTagline: sub.tagline || '',
+        categoryKey: sub.categoryKey,
+      },
+    });
+  };
+
+  // Backward compatibility alias for any existing reference
+  const activeCategory = selectedCelebrationTab === 'ALL' ? 'All' : (activeOccasionHierarchy?.title || selectedCelebrationTab);
 
   // Modals
   const [checkoutItem, setCheckoutItem] = useState<any>(null);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isWalletOpen, setWalletOpen] = useState(false);
 
-  const dynamicCategoryFilters = useMemo(() => {
-    const list = ['All'];
-    categories.forEach((c) => {
-      if (c.type && !list.includes(c.type)) list.push(c.type);
-    });
-    BASE_CATEGORY_FILTERS.forEach((bc) => {
-      if (!list.includes(bc)) list.push(bc);
-    });
-    return list;
-  }, [categories]);
-
   useEffect(() => {
-    if (params.category) {
-      const match = dynamicCategoryFilters.find((c) => c.toLowerCase() === params.category?.toLowerCase());
-      if (match) {
-        setActiveCategory(match);
-        if (!params.search) setSearchQuery('');
+    const incomingCeleb = params.celebration || params.category;
+    if (incomingCeleb) {
+      const resolved = resolveCelebrationTab(incomingCeleb);
+      setSelectedCelebrationTab(resolved);
+      if (params.subCategory) {
+        setSelectedSubCategory(params.subCategory);
       } else {
-        setSearchQuery(params.category);
+        setSelectedSubCategory('ALL');
       }
+      if (!params.search) setSearchQuery('');
     }
     if (params.search) {
       setSearchQuery(params.search);
@@ -197,7 +226,9 @@ export default function ExploreTab() {
       }));
     }
   }, [
+    params.celebration,
     params.category,
+    params.subCategory,
     params.search,
     params.priceRange,
     params.sortBy,
@@ -205,7 +236,6 @@ export default function ExploreTab() {
     params.city,
     params.capacity,
     params.amenities,
-    dynamicCategoryFilters,
   ]);
 
   const loadData = () => {
@@ -237,7 +267,7 @@ export default function ExploreTab() {
               type: c.name,
               title: c.name,
               count: itemCount > 0 ? `${itemCount} Options` : '',
-              image: c.image || 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+              image: c.image || '',
               size: 'large',
             });
           }
@@ -314,7 +344,49 @@ export default function ExploreTab() {
     };
   }, []);
 
+  const handleToggleQuickFilter = (pillId: string) => {
+    setFilters((prev) => {
+      if (pillId === 'pure_veg') {
+        const has = prev.amenities.includes('Pure Veg Kitchen');
+        return {
+          ...prev,
+          amenities: has ? prev.amenities.filter((a) => a !== 'Pure Veg Kitchen') : [...prev.amenities, 'Pure Veg Kitchen'],
+        };
+      }
+      if (pillId === 'under_50k') {
+        return { ...prev, priceRange: prev.priceRange === 'under_50k' ? 'all' : 'under_50k' };
+      }
+      if (pillId === 'rating_45') {
+        return { ...prev, minRating: prev.minRating >= 4.5 ? 0 : 4.5 };
+      }
+      if (pillId === 'near_me') {
+        return { ...prev, sortBy: prev.sortBy === 'distance_near' ? 'featured' : 'distance_near' };
+      }
+      if (pillId === 'ac_hall') {
+        const has = prev.amenities.includes('Central Air Conditioned');
+        return {
+          ...prev,
+          amenities: has ? prev.amenities.filter((a) => a !== 'Central Air Conditioned') : [...prev.amenities, 'Central Air Conditioned'],
+        };
+      }
+      if (pillId === 'valet') {
+        const has = prev.amenities.includes('Valet Parking');
+        return {
+          ...prev,
+          amenities: has ? prev.amenities.filter((a) => a !== 'Valet Parking') : [...prev.amenities, 'Valet Parking'],
+        };
+      }
+      if (pillId === 'packages_only') {
+        return { ...prev, category: prev.category === 'Packages' ? 'All' : 'Packages' };
+      }
+      return prev;
+    });
+  };
+
   const toggleLike = async (item: any) => {
+    try {
+      MLRecommendation.recordInteraction(item, 'favorite');
+    } catch {}
     try {
       const isNowFav = await RoomDatabase.toggleFavorite(item);
       setLikedIds((prev) => (isNowFav ? [...prev, item.id] : prev.filter((i) => i !== item.id)));
@@ -324,6 +396,9 @@ export default function ExploreTab() {
   };
 
   const handleOpenDetail = (item: any) => {
+    try {
+      MLRecommendation.recordInteraction(item, 'view');
+    } catch {}
     router.push({
       pathname: '/item-detail',
       params: {
@@ -335,7 +410,7 @@ export default function ExploreTab() {
         longitude: String(item.longitude || ''),
         mapUrl: item.mapUrl || '',
         price: String(item.price || ''),
-        image: item.image || item.imageUrl || '',
+        image: resolvePhotoUri(item.image || item.imageUrl || item.images),
         itemType: item.itemType || (item.type?.toLowerCase().includes('ticket') ? 'TICKET' : 'BOOKING'),
         category: item.category || item.type || item.cornerTag || item.tag || '',
         cornerTag: item.cornerTag || item.tag || '',
@@ -348,6 +423,7 @@ export default function ExploreTab() {
         pricePerPlateNonVeg: String(item.pricePerPlateNonVeg || ''),
         baseHallPrice: String(item.baseHallPrice || ''),
         pricePerGuest: String(item.pricePerGuest || ''),
+        celebration: selectedCelebrationTab !== 'ALL' ? selectedCelebrationTab : undefined,
         supportedCelebrations: item.supportedCelebrations ? JSON.stringify(item.supportedCelebrations) : undefined,
         addOnServices: item.addOnServices ? JSON.stringify(item.addOnServices) : undefined,
         celebrationPricing: item.celebrationPricing ? JSON.stringify(item.celebrationPricing) : undefined,
@@ -357,6 +433,9 @@ export default function ExploreTab() {
   };
 
   const handleBookNow = async (item: any) => {
+    try {
+      MLRecommendation.recordInteraction(item, 'book');
+    } catch {}
     const authed = await RoomDatabase.isAuthenticated();
     if (!authed) {
       Alert.alert(
@@ -387,81 +466,218 @@ export default function ExploreTab() {
     return parseFloat(clean.replace(/[^\d.]/g, '')) || 0;
   };
 
-  // Filtered Listings based on advanced multi-criteria engine
+  // Filtered Listings based on 2-tier celebration architecture & advanced multi-criteria engine
   const filteredItems = useMemo(() => {
     const combined = [...venues, ...packages, ...adminItems];
 
     return combined.filter((item) => {
-      // 1. Category Filter with Semantic Matching
-      if (activeCategory !== 'All') {
-        const catKey = activeCategory.toLowerCase();
-        const itemType = (item.type || '').toLowerCase();
+      // 1. Primary Celebration Filter
+      if (selectedCelebrationTab !== 'ALL') {
+        const hierarchy = OCCASION_HIERARCHIES[selectedCelebrationTab];
+        const tabIdLower = selectedCelebrationTab.toLowerCase();
+        const tabAliases = (hierarchy?.aliases || []).map((a) => a.toLowerCase());
+
+        const itemCat = String(item.category || '').toLowerCase();
+        const itemType = String(item.type || item.itemType || '').toLowerCase();
+        const itemTitle = String(item.title || item.name || '').toLowerCase();
+        const itemSection = String(item.sectionTitle || '').toLowerCase();
         const itemTags = (item.tags || []).map((t: string) => String(t).toLowerCase()).join(' ');
-        const itemTitle = (item.title || item.name || '').toLowerCase();
-        const itemSection = (item.sectionTitle || '').toLowerCase();
-        const celebList = Array.isArray(item.supportedCelebrations)
+        const itemDesc = String(item.description || '').toLowerCase();
+        const itemCelebs = Array.isArray(item.supportedCelebrations)
           ? item.supportedCelebrations.map((c: string) => String(c).toLowerCase().replace(/_/g, ' ')).join(' ')
           : '';
 
-        let matchesCat = false;
-        if (catKey.includes('wedding') || catKey.includes('mandap')) {
-          matchesCat = itemType.includes('wedding') || itemType.includes('venue') || itemType.includes('palace') || itemType.includes('decor') || itemTags.includes('wedding') || itemTitle.includes('wedding') || itemTitle.includes('mandap') || itemTags.includes('varmala') || itemTitle.includes('palace') || itemTags.includes('hall') || itemSection.includes('wedding') || celebList.includes('wedding');
-        } else if (catKey.includes('birthday') || catKey.includes('fiesta')) {
-          matchesCat = itemType.includes('birthday') || itemTags.includes('birthday') || itemTitle.includes('birthday') || itemTitle.includes('party') || itemTags.includes('party') || itemTitle.includes('fiesta') || itemTags.includes('balloon') || itemType.includes('dj') || itemSection.includes('birthday') || celebList.includes('birthday');
-        } else if (catKey.includes('haldi') || catKey.includes('sangeet')) {
-          matchesCat = itemType.includes('haldi') || itemType.includes('sangeet') || itemTags.includes('haldi') || itemTags.includes('sangeet') || itemTitle.includes('haldi') || itemTitle.includes('sangeet') || celebList.includes('haldi') || celebList.includes('sangeet');
-        } else if (catKey.includes('anniversary')) {
-          matchesCat = itemType.includes('anniversary') || itemTags.includes('anniversary') || itemTitle.includes('anniversary') || celebList.includes('anniversary');
-        } else if (catKey.includes('bachelor')) {
-          matchesCat = itemType.includes('bachelor') || itemTags.includes('bachelor') || itemTitle.includes('bachelor') || celebList.includes('bachelor');
-        } else if (catKey.includes('kitty')) {
-          matchesCat = itemType.includes('kitty') || itemTags.includes('kitty') || itemTitle.includes('kitty') || celebList.includes('kitty');
-        } else if (catKey.includes('pool')) {
-          matchesCat = itemType.includes('pool') || itemTags.includes('pool') || itemTitle.includes('pool') || celebList.includes('pool');
-        } else if (catKey.includes('cocktail')) {
-          matchesCat = itemType.includes('cocktail') || itemTags.includes('cocktail') || itemTitle.includes('cocktail') || celebList.includes('cocktail');
-        } else if (catKey.includes('puja') || catKey.includes('katha') || catKey.includes('festive')) {
-          matchesCat = itemType.includes('puja') || itemTags.includes('puja') || itemTitle.includes('puja') || itemTags.includes('pandit') || celebList.includes('puja') || celebList.includes('festive');
-        } else if (catKey.includes('reunion') || catKey.includes('farewell')) {
-          matchesCat = itemType.includes('reunion') || itemTags.includes('reunion') || itemTitle.includes('reunion') || celebList.includes('reunion');
-        } else if (catKey.includes('offer') || catKey.includes('deal')) {
-          matchesCat = Boolean(item.badge || item.cornerTag || item.discount || item.tag || itemType.includes('offer') || itemTitle.includes('deal') || itemTags.includes('offer') || itemTags.includes('deal') || itemSection.includes('offer'));
-        } else if (catKey.includes('loksafari') || catKey.includes('safari')) {
-          matchesCat = itemType.includes('safari') || itemType.includes('resort') || itemTags.includes('safari') || itemTags.includes('pool') || itemTitle.includes('safari') || itemTitle.includes('resort') || itemTitle.includes('farmstay') || itemSection.includes('safari');
-        } else if (catKey.includes('baby')) {
-          matchesCat = itemType.includes('baby') || itemTags.includes('baby') || itemTitle.includes('baby') || itemTitle.includes('shower') || itemTags.includes('cradle') || celebList.includes('baby');
-        } else if (catKey.includes('engagement') || catKey.includes('roka')) {
-          matchesCat = itemType.includes('roka') || itemType.includes('engagement') || itemTitle.includes('engagement') || itemTitle.includes('roka') || itemTags.includes('sangeet') || itemTags.includes('ring');
-        } else if (catKey.includes('corporate') || catKey.includes('office')) {
-          matchesCat = itemType.includes('corporate') || itemType.includes('conference') || itemTitle.includes('corporate') || itemTags.includes('meeting') || itemType.includes('venue') || celebList.includes('corporate') || celebList.includes('office');
-        } else if (catKey.includes('package')) {
-          matchesCat = itemType.includes('package') || itemTags.includes('package') || itemTitle.includes('package') || itemSection.includes('package');
-        } else if (catKey.includes('decor')) {
-          matchesCat = itemType.includes('decor') || itemTags.includes('decor') || itemTitle.includes('decor') || itemTitle.includes('floral');
-        } else if (catKey.includes('catering')) {
-          matchesCat = itemType.includes('catering') || itemTags.includes('catering') || itemTitle.includes('catering') || itemTitle.includes('buffet') || itemTags.includes('ghee') || itemTitle.includes('food');
-        } else if (catKey.includes('pandit')) {
-          matchesCat = itemType.includes('pandit') || itemTags.includes('pandit') || itemTitle.includes('pandit') || itemTags.includes('vedic');
-        } else if (catKey.includes('venue') || catKey.includes('palace') || catKey.includes('hall')) {
-          matchesCat = itemType.includes('venue') || itemType.includes('palace') || itemType.includes('resort') || itemType.includes('haveli');
-        } else if (catKey.includes('photo')) {
-          matchesCat = itemType.includes('photo') || itemType.includes('shoot') || itemTags.includes('shoot') || itemTags.includes('photography');
-        } else if (catKey.includes('dj') || catKey.includes('sound')) {
-          matchesCat = itemType.includes('dj') || itemTags.includes('dj') || itemTitle.includes('dj') || itemTags.includes('sound') || itemTitle.includes('music');
-        } else if (catKey.includes('makeup') || catKey.includes('bridal')) {
-          matchesCat = itemType.includes('makeup') || itemTags.includes('makeup') || itemTitle.includes('makeup') || itemTags.includes('beauty') || itemTags.includes('bridal');
-        } else if (catKey.includes('choreo') || catKey.includes('dance')) {
-          matchesCat = itemType.includes('choreo') || itemTags.includes('dance') || itemTitle.includes('dance') || itemTitle.includes('sangeet');
-        } else if (catKey.includes('theme')) {
-          matchesCat = itemType.includes('theme') || itemTags.includes('theme') || itemTitle.includes('theme') || itemTitle.includes('setup') || itemTitle.includes('decor') || itemType.includes('venue') || itemSection.includes('theme');
-        } else {
-          matchesCat = itemType.includes(catKey) || itemTags.includes(catKey) || itemTitle.includes(catKey) || itemSection.includes(catKey) || celebList.includes(catKey);
+        const haystack = `${itemCat} ${itemType} ${itemTitle} ${itemSection} ${itemTags} ${itemDesc} ${itemCelebs}`;
+
+        let matchesCelebration = false;
+        if (
+          itemCelebs.includes(tabIdLower) ||
+          tabAliases.some((alias) => itemCelebs.includes(alias)) ||
+          haystack.includes(tabIdLower) ||
+          tabAliases.some((alias) => haystack.includes(alias))
+        ) {
+          matchesCelebration = true;
         }
 
-        if (!matchesCat) return false;
+        if (selectedCelebrationTab === 'RESTAURANT') {
+          matchesCelebration =
+            matchesCelebration ||
+            itemCat.includes('restro') ||
+            itemCat.includes('restaurant') ||
+            itemCat.includes('cafe') ||
+            itemCat.includes('dining') ||
+            itemType.includes('restaurant') ||
+            itemType.includes('restro') ||
+            itemType.includes('cafe') ||
+            itemTitle.includes('restro') ||
+            itemTitle.includes('restaurant') ||
+            itemTitle.includes('cafe') ||
+            itemTitle.includes('dining') ||
+            itemTitle.includes('hotel');
+        } else if (selectedCelebrationTab === 'CATERING') {
+          matchesCelebration =
+            matchesCelebration ||
+            itemCat.includes('cater') ||
+            itemType.includes('cater') ||
+            itemTitle.includes('catering') ||
+            itemTitle.includes('buffet') ||
+            Boolean(item.pricePerPlateVeg) ||
+            itemTags.includes('catering') ||
+            itemTags.includes('food');
+        } else if (selectedCelebrationTab === 'VENUE') {
+          matchesCelebration =
+            matchesCelebration ||
+            itemCat.includes('venue') ||
+            itemType.includes('venue') ||
+            itemTitle.includes('banquet') ||
+            itemTitle.includes('hall') ||
+            itemTitle.includes('palace') ||
+            itemTitle.includes('resort') ||
+            itemTitle.includes('lawn');
+        }
+
+        if (!matchesCelebration) return false;
       }
 
-      // 2. Advanced Multi-Keyword / NLP Search Matcher
+      // 2. Celebration Sub-Category Service Filter
+      if (selectedSubCategory !== 'ALL') {
+        const sub = currentSubCategories.find((s) => s.id === selectedSubCategory);
+        if (sub && sub.categoryKey !== 'ALL') {
+          const lCat = String(item.category || item.type || '').toUpperCase();
+          const lTitle = String(item.title || item.name || '').toLowerCase();
+          const lType = String(item.itemType || item.type || '').toUpperCase();
+          const lSection = String(item.sectionTitle || '').toLowerCase();
+          const lTags = (item.tags || []).map((t: string) => String(t).toLowerCase()).join(' ');
+          const fullText = `${lCat} ${lTitle} ${lType} ${lSection} ${lTags}`.toLowerCase();
+          const key = sub.categoryKey;
+          let matchesSub = false;
+
+          let p: any = item.amenitiesPolicy;
+          if (typeof p === 'string') {
+            try { p = JSON.parse(p); } catch { p = {}; }
+          }
+          p = p || {};
+
+          if (key === 'VENUE') {
+            matchesSub =
+              lCat.includes('VENUE') ||
+              lCat.includes('HALL') ||
+              lCat.includes('PALACE') ||
+              lCat.includes('LAWN') ||
+              lCat.includes('RESORT') ||
+              lCat.includes('HAVELI') ||
+              lTitle.includes('banquet') ||
+              lTitle.includes('hall') ||
+              lTitle.includes('palace') ||
+              lTitle.includes('resort') ||
+              lTitle.includes('lawn') ||
+              p.parkingCapacityCars !== undefined ||
+              p.valetAvailable !== undefined;
+          } else if (key === 'RESTAURANT') {
+            matchesSub =
+              lCat.includes('RESTRO') ||
+              lCat.includes('RESTAURANT') ||
+              lCat.includes('CAFE') ||
+              lCat.includes('LOUNGE') ||
+              lCat.includes('DINING') ||
+              lTitle.includes('restro') ||
+              lTitle.includes('restaurant') ||
+              lTitle.includes('cafe') ||
+              lTitle.includes('lounge') ||
+              lTitle.includes('bistro') ||
+              lTitle.includes('dining') ||
+              p.restroSeatingCapacity !== undefined ||
+              p.restroMinBill !== undefined;
+          } else if (key === 'CATERING') {
+            matchesSub =
+              lCat.includes('CATER') ||
+              lTitle.includes('catering') ||
+              lTitle.includes('buffet') ||
+              lTitle.includes('cake') ||
+              lTitle.includes('food') ||
+              Boolean(item.pricePerPlateVeg) ||
+              p.cuisines !== undefined ||
+              p.minDiningGuests !== undefined;
+          } else if (key === 'PHOTOGRAPHY') {
+            matchesSub =
+              lCat.includes('PHOTO') ||
+              lCat.includes('CINEMA') ||
+              lTitle.includes('photo') ||
+              lTitle.includes('shoot') ||
+              lTitle.includes('cinema') ||
+              p.teamSizePhoto !== undefined ||
+              p.deliverablesPhoto !== undefined;
+          } else if (key === 'DJ_MUSIC') {
+            matchesSub =
+              lCat.includes('DJ') ||
+              lCat.includes('MUSIC') ||
+              lCat.includes('SOUND') ||
+              lTitle.includes('dj') ||
+              lTitle.includes('dhol') ||
+              lTitle.includes('music') ||
+              lTitle.includes('sound') ||
+              p.soundSetupTier !== undefined ||
+              p.eventHoursDJ !== undefined;
+          } else if (key === 'DECORATION') {
+            matchesSub =
+              lCat.includes('DECOR') ||
+              lTitle.includes('decor') ||
+              lTitle.includes('floral') ||
+              lTitle.includes('balloon') ||
+              p.floralType !== undefined ||
+              p.stageDimensions !== undefined;
+          } else if (key === 'MAKEUP') {
+            matchesSub =
+              lCat.includes('MAKEUP') ||
+              lTitle.includes('makeup') ||
+              lTitle.includes('bridal') ||
+              p.makeupTechnique !== undefined ||
+              p.isDoorstepAvailable !== undefined;
+          } else if (key === 'MEHNDI') {
+            matchesSub =
+              lCat.includes('MEHNDI') ||
+              lCat.includes('HENNA') ||
+              lTitle.includes('mehndi') ||
+              lTitle.includes('henna');
+          } else if (key === 'PRIEST_PANDIT') {
+            matchesSub =
+              lCat.includes('PANDIT') ||
+              lCat.includes('PRIEST') ||
+              lTitle.includes('pandit') ||
+              lTitle.includes('puja') ||
+              p.supportedCeremonies !== undefined ||
+              p.hawanSamagriIncluded !== undefined;
+          } else if (key === 'CHOREOGRAPHY') {
+            matchesSub =
+              lCat.includes('CHOREO') ||
+              lTitle.includes('dance') ||
+              lTitle.includes('choreo');
+          } else if (key === 'ENTERTAINER') {
+            matchesSub =
+              lCat.includes('ENTERTAIN') ||
+              lTitle.includes('magic') ||
+              lTitle.includes('mascot') ||
+              lTitle.includes('tattoo') ||
+              lTitle.includes('anchor') ||
+              lTitle.includes('emcee');
+          } else if (key === 'PACKAGE') {
+            matchesSub =
+              lCat.includes('PACKAGE') ||
+              lType.includes('PACKAGE') ||
+              lTitle.includes('package') ||
+              lTitle.includes('combo') ||
+              lTitle.includes('planner');
+          }
+
+          if (!matchesSub && sub.matchKeywords && sub.matchKeywords.length > 0) {
+            matchesSub = sub.matchKeywords.some((kw) => fullText.includes(kw.toLowerCase()));
+          }
+
+          if (!matchesSub) return false;
+        }
+      }
+
+      // 3. Advanced Multi-Keyword / NLP Search Matcher
       if (searchQuery.trim()) {
         const queryTokens = searchQuery
           .toLowerCase()
@@ -489,39 +705,71 @@ export default function ExploreTab() {
           .join(' ')
           .toLowerCase();
 
-        // Match tokens flexibly
         const hasMatch = queryTokens.some((tok) => haystack.includes(tok));
         if (!hasMatch) return false;
       }
 
-      // 3. Price Range Filter
+      // 4. Price Range Filter
       const priceVal = parsePrice(item.price);
       if (filters.priceRange === 'under_50k' && priceVal > 50000) return false;
       if (filters.priceRange === '50k_150k' && (priceVal < 50000 || priceVal > 150000)) return false;
       if (filters.priceRange === '150k_300k' && (priceVal < 150000 || priceVal > 300000)) return false;
       if (filters.priceRange === 'above_300k' && priceVal < 300000) return false;
+      if (filters.minPrice !== undefined && priceVal < filters.minPrice) return false;
+      if (filters.maxPrice !== undefined && priceVal > filters.maxPrice) return false;
 
-      // 4. Rating Filter
+      // 5. Rating Filter
       if (filters.minRating > 0 && (item.rating || 0) < filters.minRating) return false;
 
-      // 5. City / Location Filter
+      // 6. City / Location Filter
       if (filters.city !== 'All') {
         const targetCity = filters.city.toLowerCase().trim();
         const itemLoc = `${item.location || ''} ${item.city || ''} ${item.title || ''}`.toLowerCase();
         if (!itemLoc.includes(targetCity)) return false;
       }
 
-      // 6. Amenities Filter
+      // 7. Amenities & Specifications Filter
       if (filters.amenities.length > 0) {
-        const itemTags = (item.tags || []).map((t: string) => t.toLowerCase());
-        const hasAnyAmenity = filters.amenities.some((am) =>
-          itemTags.some((tag: string) => tag.includes(am.toLowerCase().slice(0, 4)))
-        );
-        // Soft match if item has tags
-        if (itemTags.length > 0 && !hasAnyAmenity) return false;
+        const itemTags = (item.tags || []).map((t: string) => String(t).toLowerCase());
+        const titleAndDesc = `${item.title || ''} ${item.name || ''} ${item.description || ''} ${item.type || ''}`.toLowerCase();
+        let p: any = item.amenitiesPolicy;
+        if (typeof p === 'string') {
+          try { p = JSON.parse(p); } catch { p = {}; }
+        }
+        p = p || {};
+
+        const matchesAll = filters.amenities.every((am) => {
+          const q = am.toLowerCase();
+          if (itemTags.some((tag: string) => tag.includes(q.slice(0, 4)))) return true;
+          if (titleAndDesc.includes(q.slice(0, 6))) return true;
+
+          if (q.includes('valet') && (p.valetAvailable || p.hasValetParking || String(p.parkingType || '').toLowerCase().includes('valet'))) return true;
+          if ((q.includes('ac') || q.includes('air condition')) && (p.centralAc === true || p.hasAc === true || p.bridalRoomWithAC === true)) return true;
+          if (q.includes('bridal') && (p.bridalRoomsCount > 0 || p.bridalRoomWithAC)) return true;
+          if (q.includes('lawn') && (p.setupTypes || []).some((s: string) => String(s).toLowerCase().includes('lawn'))) return true;
+          if (q.includes('drone') && p.deliverablesPhoto?.hasDrone) return true;
+          if (q.includes('teaser') && p.deliverablesPhoto?.has4kTeaser) return true;
+          if (q.includes('album') && (p.deliverablesPhoto?.albumPages > 0 || p.deliverablesPhoto?.hasAlbum)) return true;
+          if (q.includes('candid') && p.deliverablesPhoto?.hasCandid) return true;
+          if (q.includes('pyro') && p.specialFxRates?.coldPyroPrice) return true;
+          if ((q.includes('fog') || q.includes('dry ice')) && p.specialFxRates?.dryIcePrice) return true;
+          if (q.includes('sound') && p.soundSetupTier) return true;
+          if (q.includes('dance floor') && p.specialFxRates?.ledFloorPrice) return true;
+          if (q.includes('tandoor') && (p.setupTypes || []).some((s: string) => String(s).toLowerCase().includes('tandoor'))) return true;
+          if (q.includes('buffet') && (p.setupTypes || []).some((s: string) => String(s).toLowerCase().includes('buffet'))) return true;
+          if (q.includes('pure veg') && (p.isPureVegOnly || titleAndDesc.includes('pure veg'))) return true;
+          if (q.includes('flower') && p.floralType) return true;
+          if (q.includes('neon') && (p.hasCustomNeonSign || p.customNeonText)) return true;
+          if (q.includes('doorstep') && p.isDoorstepAvailable) return true;
+          if (q.includes('hawan') && (p.hawanSamagriIncluded || p.hawanSamagriPrice)) return true;
+
+          return false;
+        });
+
+        if (!matchesAll) return false;
       }
 
-      // 7. Celebration / Occasion Type Filter
+      // 8. Celebration / Occasion Type Filter
       if (filters.celebrationType && filters.celebrationType !== 'all') {
         const targetCeleb = filters.celebrationType.toLowerCase();
         const supported = (item.supportedCelebrations || []).map((c: string) => String(c).toLowerCase());
@@ -560,7 +808,7 @@ export default function ExploreTab() {
         if (!matchesCeleb) return false;
       }
 
-      // 8. Per-Person / Catering Budget Filter
+      // 9. Per-Person / Catering Budget Filter
       if (filters.perPersonBudget && filters.perPersonBudget !== 'all') {
         const plateRate = item.pricePerPlateVeg || item.pricePerPlate || parsePrice(item.price);
         if (filters.perPersonBudget === 'under_500' && plateRate > 500) return false;
@@ -569,7 +817,7 @@ export default function ExploreTab() {
         if (filters.perPersonBudget === 'above_2000' && plateRate < 2000) return false;
       }
 
-      // 9. Capacity Filter
+      // 10. Capacity Filter
       if (filters.capacity && filters.capacity !== 'all') {
         const cap = item.capacity || item.maxGuests || 200;
         if (filters.capacity === 'small' && cap > 100) return false;
@@ -577,6 +825,37 @@ export default function ExploreTab() {
         if (filters.capacity === 'large' && (cap < 300 || cap > 800)) return false;
         if (filters.capacity === 'mega' && cap < 800) return false;
       }
+
+      // 11. Modal Sub-Category Filter
+      if (filters.subCategory && filters.subCategory !== 'all') {
+        const subTarget = filters.subCategory.toLowerCase().trim();
+        const itemSubHay = `${item.subCategory || ''} ${item.title || ''} ${item.name || ''} ${(item.tags || []).join(' ')} ${item.description || ''} ${item.category || ''}`.toLowerCase();
+        const words = subTarget.split(/\s+/).filter((w) => w.length > 2);
+        const matchesSubModal = itemSubHay.includes(subTarget) || (words.length > 0 && words.some((w) => itemSubHay.includes(w)));
+        if (!matchesSubModal) return false;
+      }
+
+      // 12. Discovery Tags Filter
+      if (filters.tags && filters.tags.length > 0) {
+        const tagHaystack = [
+          item.subCategory,
+          item.title,
+          item.name,
+          item.description,
+          item.category,
+          ...(item.tags || []),
+          ...(item.features || []),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        const hasAllTags = filters.tags.every((t) => tagHaystack.includes(t.toLowerCase()));
+        if (!hasAllTags) return false;
+      }
+
+      // 13. Verified & 20% Token Eligible Filters
+      if (filters.verifiedOnly && item.partner && item.partner.isVerified === false) return false;
+      if (filters.tokenAvailableOnly && (item.itemType === 'TICKET' || parsePrice(item.price) <= 1500)) return false;
 
       return true;
     }).sort((a, b) => {
@@ -594,23 +873,24 @@ export default function ExploreTab() {
       }
       return 0; // Default featured
     });
-  }, [venues, packages, adminItems, activeCategory, searchQuery, filters, userCoords]);
+  }, [venues, packages, adminItems, selectedCelebrationTab, selectedSubCategory, currentSubCategories, searchQuery, filters, userCoords]);
 
   const activeFilterCount =
-    (activeCategory !== 'All' ? 1 : 0) +
+    (selectedCelebrationTab !== 'ALL' ? 1 : 0) +
+    (selectedSubCategory !== 'ALL' ? 1 : 0) +
     (filters.sortBy !== 'featured' ? 1 : 0) +
     (filters.priceRange !== 'all' ? 1 : 0) +
+    (filters.minPrice !== undefined ? 1 : 0) +
+    (filters.maxPrice !== undefined ? 1 : 0) +
     (filters.minRating > 0 ? 1 : 0) +
     (filters.city !== 'All' ? 1 : 0) +
     (filters.capacity !== 'all' ? 1 : 0) +
+    (filters.subCategory && filters.subCategory !== 'all' ? 1 : 0) +
     (filters.celebrationType && filters.celebrationType !== 'all' ? 1 : 0) +
     (filters.perPersonBudget && filters.perPersonBudget !== 'all' ? 1 : 0) +
-    filters.amenities.length;
-    (filters.sortBy !== 'featured' ? 1 : 0) +
-    (filters.priceRange !== 'all' ? 1 : 0) +
-    (filters.minRating > 0 ? 1 : 0) +
-    (filters.city !== 'All' ? 1 : 0) +
-    (filters.capacity !== 'all' ? 1 : 0) +
+    (filters.verifiedOnly ? 1 : 0) +
+    (filters.tokenAvailableOnly ? 1 : 0) +
+    (filters.tags || []).length +
     filters.amenities.length;
 
   const topHeaderPadding = Math.max(insets.top, 14);
@@ -711,39 +991,201 @@ export default function ExploreTab() {
             })}
           </ScrollView>
 
-          {/* Horizontal Category Chips */}
+          {/* Tier 1: Primary Celebration Categories */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.filterChipsRow}
           >
-            {dynamicCategoryFilters.map((filter) => {
-              const isActive = activeCategory === filter;
-              const emoji = CATEGORY_EMOJIS[filter] || '✨';
+            {PRIMARY_CELEBRATION_TABS.map((tab) => {
+              const isActive = selectedCelebrationTab === tab.id;
               return (
                 <TouchableOpacity
-                  key={filter}
+                  key={tab.id}
                   style={[styles.filterChip, isActive && styles.filterChipActive]}
                   onPress={() => {
-                    setActiveCategory(filter);
-                    if (searchQuery) setSearchQuery('');
+                    setSelectedCelebrationTab(tab.id);
+                    setSelectedSubCategory('ALL');
                   }}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.filterChipEmoji}>{emoji}</Text>
+                  <Text style={styles.filterChipEmoji}>{tab.icon}</Text>
                   <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
-                    {filter}
+                    {tab.label}
                   </Text>
                 </TouchableOpacity>
               );
             })}
           </ScrollView>
 
+          {/* Tier 2: Celebration Sub-Categories Box Grid */}
+          <View style={styles.occasionSubSection}>
+            <View style={styles.occasionSubHeader}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, paddingRight: 8 }}>
+                <Text style={{ fontSize: 18 }}>{activeOccasionHierarchy ? activeOccasionHierarchy.icon : '✨'}</Text>
+                <Text style={styles.occasionSubTitle} numberOfLines={1}>
+                  {activeOccasionHierarchy ? `${activeOccasionHierarchy.title} Services` : 'Celebration Services & Categories'}
+                </Text>
+              </View>
+              <View style={styles.occasionBadgePill}>
+                <Text style={styles.occasionBadgePillText}>
+                  {activeOccasionHierarchy ? activeOccasionHierarchy.badgeTag : '✨ Verified Services'}
+                </Text>
+              </View>
+            </View>
+
+            {Boolean(activeOccasionHierarchy?.bannerSubtitle) && (
+              <Text style={styles.occasionBannerSubtitle} numberOfLines={2}>
+                {activeOccasionHierarchy?.bannerSubtitle}
+              </Text>
+            )}
+
+            {/* Sub-Category Boxes: If a subcategory is selected, show only that one. Otherwise show 2-column grid. */}
+            {selectedSubCategory !== 'ALL' && selectedSubCategoryItem ? (
+              <View style={styles.selectedSingleSubcatContainer}>
+                <TouchableOpacity
+                  style={styles.selectedSingleSubcatCard}
+                  onPress={() => handleSelectSubCategory(selectedSubCategoryItem)}
+                  activeOpacity={0.88}
+                >
+                  <View style={styles.selectedSingleTop}>
+                    <View style={styles.selectedSingleIconWrap}>
+                      <Text style={{ fontSize: 24 }}>{selectedSubCategoryItem.icon}</Text>
+                    </View>
+                    <View style={{ flex: 1, paddingLeft: 10 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Text style={styles.selectedSingleTitle}>{selectedSubCategoryItem.label}</Text>
+                        <View style={styles.selectedSingleActiveBadge}>
+                          <Check size={9} color="#ffffff" strokeWidth={3} />
+                          <Text style={styles.selectedSingleActiveText}>Selected</Text>
+                        </View>
+                      </View>
+                      <Text style={styles.selectedSingleTagline} numberOfLines={1}>
+                        {selectedSubCategoryItem.tagline || 'Verified Services'}
+                      </Text>
+                    </View>
+                    <View style={styles.viewItemsPill}>
+                      <Text style={styles.viewItemsPillText}>View Items ›</Text>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.showAllSubcatsBtn}
+                  onPress={() => setSelectedSubCategory('ALL')}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.showAllSubcatsBtnText}>Show All Subcategories ({currentSubCategories.length})</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.subCategoryBoxesGrid}>
+                {currentSubCategories.map((sub) => {
+                  const isSelected =
+                    selectedSubCategory === sub.id ||
+                    (selectedSubCategory === 'ALL' && sub.categoryKey === 'ALL');
+                  return (
+                    <TouchableOpacity
+                      key={sub.id}
+                      style={[
+                        styles.subCategoryBoxCard,
+                        isSelected && styles.subCategoryBoxCardActive,
+                      ]}
+                      onPress={() => handleSelectSubCategory(sub)}
+                      activeOpacity={0.85}
+                    >
+                      <View style={styles.subCategoryBoxTop}>
+                        <View style={[styles.subCategoryBoxIconWrap, isSelected && styles.subCategoryBoxIconWrapActive]}>
+                          <Text style={styles.subCategoryBoxIconEmoji}>{sub.icon}</Text>
+                        </View>
+                        {isSelected ? (
+                          <View style={styles.subCategoryBoxActivePill}>
+                            <Check size={10} color="#ffffff" strokeWidth={3} />
+                            <Text style={styles.subCategoryBoxActivePillText}>Active</Text>
+                          </View>
+                        ) : (
+                          <View style={styles.subCategoryBoxPill}>
+                            <Text style={styles.subCategoryBoxPillText}>Explore</Text>
+                          </View>
+                        )}
+                      </View>
+
+                      <Text
+                        style={[styles.subCategoryBoxLabel, isSelected && styles.subCategoryBoxLabelActive]}
+                        numberOfLines={2}
+                      >
+                        {sub.label}
+                      </Text>
+
+                      <Text style={styles.subCategoryBoxTagline} numberOfLines={1}>
+                        {sub.tagline || 'Verified Services'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+
+          {/* Quick Filter Horizontal Scroll Strip */}
+          <View style={styles.quickFiltersContainer}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickFiltersScroll}>
+              {QUICK_FILTER_PILLS.map((pill) => {
+                let isActive = false;
+                if (pill.id === 'pure_veg') isActive = filters.amenities.includes('Pure Veg Kitchen');
+                else if (pill.id === 'under_50k') isActive = filters.priceRange === 'under_50k';
+                else if (pill.id === 'rating_45') isActive = filters.minRating >= 4.5;
+                else if (pill.id === 'near_me') isActive = filters.sortBy === 'distance_near';
+                else if (pill.id === 'ac_hall') isActive = filters.amenities.includes('Central Air Conditioned');
+                else if (pill.id === 'valet') isActive = filters.amenities.includes('Valet Parking');
+                else if (pill.id === 'packages_only') isActive = filters.category === 'Packages';
+
+                return (
+                  <TouchableOpacity
+                    key={pill.id}
+                    style={[styles.quickFilterChip, isActive && styles.quickFilterChipActive]}
+                    onPress={() => handleToggleQuickFilter(pill.id)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.quickFilterChipText, isActive && styles.quickFilterChipTextActive]}>
+                      {pill.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+
           {/* Quick Active Filter Pills Summary */}
           {activeFilterCount > 0 && (
             <View style={styles.activeSummaryRow}>
               <Text style={styles.summaryLabel}>Active Filters:</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                {selectedCelebrationTab !== 'ALL' && (
+                  <TouchableOpacity
+                    style={styles.summaryPill}
+                    onPress={() => {
+                      setSelectedCelebrationTab('ALL');
+                      setSelectedSubCategory('ALL');
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.summaryPillText}>
+                      🎉 {PRIMARY_CELEBRATION_TABS.find((t) => t.id === selectedCelebrationTab)?.label || selectedCelebrationTab} ✕
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                {selectedSubCategory !== 'ALL' && (
+                  <TouchableOpacity
+                    style={styles.summaryPill}
+                    onPress={() => setSelectedSubCategory('ALL')}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.summaryPillText}>
+                      ✨ {currentSubCategories.find((s) => s.id === selectedSubCategory)?.label || selectedSubCategory} ✕
+                    </Text>
+                  </TouchableOpacity>
+                )}
                 {filters.city !== 'All' && (
                   <TouchableOpacity
                     style={styles.summaryPill}
@@ -771,6 +1213,63 @@ export default function ExploreTab() {
                     <Text style={styles.summaryPillText}>💰 {filters.priceRange.replace('_', ' ')} ✕</Text>
                   </TouchableOpacity>
                 )}
+                {((filters.minPrice || 0) > 0 || (filters.maxPrice || 500000) < 500000) && (
+                  <TouchableOpacity
+                    style={styles.summaryPill}
+                    onPress={() => setFilters((p) => ({ ...p, minPrice: 0, maxPrice: 500000 }))}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.summaryPillText}>
+                      💸 ₹{(filters.minPrice || 0).toLocaleString()}–₹{(filters.maxPrice || 500000).toLocaleString()} ✕
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                {filters.capacity && filters.capacity !== 'all' && (
+                  <TouchableOpacity
+                    style={styles.summaryPill}
+                    onPress={() => setFilters((p) => ({ ...p, capacity: 'all' }))}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.summaryPillText}>👥 {filters.capacity} guests ✕</Text>
+                  </TouchableOpacity>
+                )}
+                {filters.perPersonBudget && filters.perPersonBudget !== 'all' && (
+                  <TouchableOpacity
+                    style={styles.summaryPill}
+                    onPress={() => setFilters((p) => ({ ...p, perPersonBudget: 'all' }))}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.summaryPillText}>🍽️ ₹{filters.perPersonBudget}/plate ✕</Text>
+                  </TouchableOpacity>
+                )}
+                {filters.verifiedOnly && (
+                  <TouchableOpacity
+                    style={styles.summaryPill}
+                    onPress={() => setFilters((p) => ({ ...p, verifiedOnly: false }))}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.summaryPillText}>🛡️ Verified Only ✕</Text>
+                  </TouchableOpacity>
+                )}
+                {filters.tokenAvailableOnly && (
+                  <TouchableOpacity
+                    style={styles.summaryPill}
+                    onPress={() => setFilters((p) => ({ ...p, tokenAvailableOnly: false }))}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.summaryPillText}>💳 20% Token Only ✕</Text>
+                  </TouchableOpacity>
+                )}
+                {(filters.tags || []).map((tg) => (
+                  <TouchableOpacity
+                    key={tg}
+                    style={styles.summaryPill}
+                    onPress={() => setFilters((p) => ({ ...p, tags: (p.tags || []).filter((x) => x !== tg) }))}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.summaryPillText}>#{tg} ✕</Text>
+                  </TouchableOpacity>
+                ))}
                 {filters.amenities.map((am) => (
                   <TouchableOpacity
                     key={am}
@@ -781,7 +1280,15 @@ export default function ExploreTab() {
                     <Text style={styles.summaryPillText}>✨ {am} ✕</Text>
                   </TouchableOpacity>
                 ))}
-                <TouchableOpacity onPress={() => setFilters(DEFAULT_FILTERS)} style={styles.clearAllBtn}>
+                <TouchableOpacity
+                  onPress={() => {
+                    setFilters(DEFAULT_FILTERS);
+                    setSelectedCelebrationTab('ALL');
+                    setSelectedSubCategory('ALL');
+                    setSearchQuery('');
+                  }}
+                  style={styles.clearAllBtn}
+                >
                   <Text style={styles.clearAllBtnText}>Clear All</Text>
                 </TouchableOpacity>
               </ScrollView>
@@ -790,7 +1297,7 @@ export default function ExploreTab() {
         </View>
 
         {/* Bento Grid: Categories (When All or Search is Empty) */}
-        {activeCategory === 'All' && !searchQuery.trim() && activeFilterCount === 0 && (
+        {selectedCelebrationTab === 'ALL' && selectedSubCategory === 'ALL' && !searchQuery.trim() && activeFilterCount === 0 && (
           <View style={styles.gridContainer}>
             {categories.map((cat, idx) => {
               const isLarge = cat.size === 'large';
@@ -798,10 +1305,18 @@ export default function ExploreTab() {
                 <TouchableOpacity
                   key={`cat-${cat.id || ''}-${cat.type || ''}-${idx}`}
                   style={[styles.gridItem, isLarge ? styles.gridItemLarge : styles.gridItemSmall]}
-                  onPress={() => setActiveCategory(cat.type)}
+                  onPress={() => {
+                    const matched = resolveCelebrationTab(cat.type);
+                    setSelectedCelebrationTab(matched);
+                    setSelectedSubCategory('ALL');
+                  }}
                   activeOpacity={0.9}
                 >
-                  <Image source={{ uri: cat.image }} style={styles.gridImage} />
+                  {cat.image ? (
+                    <Image source={{ uri: cat.image }} style={styles.gridImage} />
+                  ) : (
+                    <View style={[styles.gridImage, { backgroundColor: '#1e293b' }]} />
+                  )}
                   <View style={styles.gridGradient} />
                   <View style={styles.gridContent}>
                     <Text style={styles.gridType}>{cat.type}</Text>
@@ -816,30 +1331,148 @@ export default function ExploreTab() {
           </View>
         )}
 
-        {/* Filtered Celebration Cards List */}
+        {/* Filtered Celebration Cards List / Grid */}
         <View style={styles.resultsContainer}>
           <View style={styles.resultsHeader}>
-            <Text style={styles.resultsTitle}>
-              {activeCategory === 'All' ? 'Curated Listings' : `Verified ${activeCategory}`}
-            </Text>
-            <Text style={styles.resultsCountBadge}>{filteredItems.length} options found</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.resultsTitle}>
+                {selectedCelebrationTab === 'ALL'
+                  ? (selectedSubCategory !== 'ALL'
+                      ? `${currentSubCategories.find((s) => s.id === selectedSubCategory)?.label || 'Curated'} Listings`
+                      : 'Curated Listings')
+                  : `${OCCASION_HIERARCHIES[selectedCelebrationTab]?.title || selectedCelebrationTab} Listings`}
+              </Text>
+              <Text style={styles.resultsCountBadge}>{filteredItems.length} options found</Text>
+            </View>
+
+            {/* View Mode Toggle: List / Grid */}
+            <View style={styles.viewModeToggle}>
+              <TouchableOpacity
+                style={[styles.viewModeBtn, viewMode === 'list' && styles.viewModeBtnActive]}
+                onPress={() => setViewMode('list')}
+                activeOpacity={0.8}
+              >
+                <List size={16} color={viewMode === 'list' ? '#e11d48' : '#64748b'} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.viewModeBtn, viewMode === 'grid' && styles.viewModeBtnActive]}
+                onPress={() => setViewMode('grid')}
+                activeOpacity={0.8}
+              >
+                <LayoutGrid size={16} color={viewMode === 'grid' ? '#e11d48' : '#64748b'} />
+              </TouchableOpacity>
+            </View>
           </View>
 
           {filteredItems.length === 0 ? (
             <View style={styles.emptyResultsBox}>
               <SlidersHorizontal size={40} color="#cbd5e1" />
               <Text style={styles.emptyResultsTitle}>No Matching Celebrations Found</Text>
-              <Text style={styles.emptyResultsSub}>Try adjusting your budget, location, or rating filter.</Text>
+              <Text style={styles.emptyResultsSub}>Try one of these trending celebration themes:</Text>
+
+              <View style={styles.emptyPromptRow}>
+                <TouchableOpacity
+                  style={styles.emptyPromptChip}
+                  onPress={() => {
+                    setSelectedCelebrationTab('WEDDING');
+                    setSelectedSubCategory('ALL');
+                    setFilters(DEFAULT_FILTERS);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.emptyPromptChipText}>👑 Weddings</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.emptyPromptChip}
+                  onPress={() => {
+                    setSelectedCelebrationTab('BIRTHDAY');
+                    setSelectedSubCategory('ALL');
+                    setFilters(DEFAULT_FILTERS);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.emptyPromptChipText}>🎂 Birthdays</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.emptyPromptChip}
+                  onPress={() => {
+                    setSelectedCelebrationTab('CATERING');
+                    setSelectedSubCategory('ALL');
+                    setFilters(DEFAULT_FILTERS);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.emptyPromptChipText}>🍛 Catering Buffets</Text>
+                </TouchableOpacity>
+              </View>
+
               <TouchableOpacity
                 style={styles.resetFiltersBtn}
                 onPress={() => {
                   setFilters(DEFAULT_FILTERS);
-                  setActiveCategory('All');
+                  setSelectedCelebrationTab('ALL');
+                  setSelectedSubCategory('ALL');
                   setSearchQuery('');
                 }}
               >
                 <Text style={styles.resetFiltersBtnText}>Reset All Filters</Text>
               </TouchableOpacity>
+            </View>
+          ) : viewMode === 'grid' ? (
+            <View style={styles.gridCardsWrap}>
+              {filteredItems.map((item) => {
+                const isLiked = likedIds.includes(item.id);
+                const isTicket = item.itemType === 'TICKET' || (item.type?.toLowerCase().includes('ticket') || item.type?.toLowerCase().includes('pass'));
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={styles.gridCelebrationCard}
+                    onPress={() => handleOpenDetail(item)}
+                    activeOpacity={0.9}
+                  >
+                    <View style={styles.gridCardCover}>
+                      {(() => {
+                        const gridPhoto = resolvePhotoUri(item.image || item.imageUrl || item.images);
+                        return gridPhoto ? (
+                          <Image source={{ uri: gridPhoto }} style={styles.gridCardImg} />
+                        ) : (
+                          <View style={[styles.gridCardImg as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
+                            <Sparkles size={20} color="#cbd5e1" />
+                          </View>
+                        );
+                      })()}
+                      <View style={styles.cardRatingPillMini}>
+                        <Star size={9} color="#f59e0b" fill="#f59e0b" />
+                        <Text style={styles.cardRatingTextMini}>{item.rating || 4.9}</Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.cardLikeBtnMini}
+                        onPress={() => toggleLike(item)}
+                        activeOpacity={0.8}
+                      >
+                        <Heart size={13} color={isLiked ? '#e11d48' : '#ffffff'} fill={isLiked ? '#e11d48' : 'transparent'} />
+                      </TouchableOpacity>
+                    </View>
+                    <View style={styles.gridCardDetails}>
+                      <Text style={styles.gridItemType} numberOfLines={1}>{item.type || 'Celebration'}</Text>
+                      <Text style={styles.gridItemTitle} numberOfLines={1}>{item.title}</Text>
+                      {Boolean(formatDisplayPrice(item.price, item.priceUnit, isTicket)) && (
+                        <Text style={styles.gridItemPrice}>
+                          {formatDisplayPrice(item.price, item.priceUnit, isTicket)}
+                        </Text>
+                      )}
+                      {(Boolean(item.pricePerPlateVeg) || Boolean(item.pricePerPlateNonVeg)) && (
+                        <Text style={styles.gridPlateRateText} numberOfLines={1}>
+                          🥦 ₹{item.pricePerPlateVeg || item.pricePerPlateNonVeg}/plate
+                        </Text>
+                      )}
+                      {(item.capacity || item.maxGuests) ? (
+                        <Text style={styles.gridItemCap} numberOfLines={1}>👥 Up to {item.capacity || item.maxGuests}</Text>
+                      ) : null}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           ) : (
             <View style={styles.cardsGrid}>
@@ -854,7 +1487,16 @@ export default function ExploreTab() {
                       onPress={() => handleOpenDetail(item)}
                       style={styles.cardCover}
                     >
-                      <Image source={{ uri: item.image }} style={styles.cardImg} />
+                      {(() => {
+                        const listPhoto = resolvePhotoUri(item.image || item.imageUrl || item.images);
+                        return listPhoto ? (
+                          <Image source={{ uri: listPhoto }} style={styles.cardImg} />
+                        ) : (
+                          <View style={[styles.cardImg as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
+                            <Sparkles size={28} color="#cbd5e1" />
+                          </View>
+                        );
+                      })()}
                       <View style={styles.cardCoverOverlay} />
 
                       {/* Top Left Item Type Badge */}
@@ -897,9 +1539,11 @@ export default function ExploreTab() {
                         <View style={styles.typeTag}>
                           <Text style={styles.typeTagText}>{item.type || 'Celebration'}</Text>
                         </View>
-                        <Text style={styles.cardPriceText}>
-                          {formatDisplayPrice(item.price, item.priceUnit, isTicket)}
-                        </Text>
+                        {Boolean(formatDisplayPrice(item.price, item.priceUnit, isTicket)) && (
+                          <Text style={styles.cardPriceText}>
+                            {formatDisplayPrice(item.price, item.priceUnit, isTicket)}
+                          </Text>
+                        )}
                       </View>
 
                       <TouchableOpacity onPress={() => handleOpenDetail(item)} activeOpacity={0.8}>
@@ -926,6 +1570,78 @@ export default function ExploreTab() {
                           ) : null}
                         </View>
                       )}
+
+                      {/* Dedicated Food Plate Rates Box (for Venues & Catering) */}
+                      {(Boolean(item.pricePerPlateVeg) || Boolean(item.pricePerPlateNonVeg)) && (
+                        <View style={styles.cardPlatesRow}>
+                          {Boolean(item.pricePerPlateVeg) && (
+                            <View style={styles.cardPlateVegBox}>
+                              <View style={styles.vegDot} />
+                              <Text style={styles.cardPlateVegText}>₹{item.pricePerPlateVeg} / veg plate</Text>
+                            </View>
+                          )}
+                          {Boolean(item.pricePerPlateNonVeg) && (
+                            <View style={styles.cardPlateNonVegBox}>
+                              <View style={styles.nonVegDot} />
+                              <Text style={styles.cardPlateNonVegText}>₹{item.pricePerPlateNonVeg} / non-veg</Text>
+                            </View>
+                          )}
+                        </View>
+                      )}
+
+                      {/* Package Combos Inclusions Tag */}
+                      {Array.isArray(item.packages) && item.packages.length > 0 && (
+                        <View style={styles.cardPackageInclusionsRow}>
+                          <Sparkles size={11} color="#b45309" />
+                          <Text style={styles.cardPackageInclusionsText}>
+                            {item.packages.length} Combos Available • Custom Food & Decor
+                          </Text>
+                        </View>
+                      )}
+
+                      {/* Category Specific Feature Badges */}
+                      {(() => {
+                        let p: any = item.amenitiesPolicy;
+                        if (typeof p === 'string') {
+                          try { p = JSON.parse(p); } catch { p = {}; }
+                        }
+                        p = p || {};
+                        const itemType = (item.type || '').toUpperCase();
+                        let badgeStr = '';
+
+                        if (itemType.includes('PHOTO') || p.teamSizePhoto || p.deliverablesPhoto) {
+                          const drone = p.deliverablesPhoto?.hasDrone ?? true;
+                          const album = p.deliverablesPhoto?.albumPages || 40;
+                          badgeStr = `${drone ? '🚁 4K Drone' : '📸 HD Shoot'} • 📖 ${album}p Album`;
+                        } else if (itemType.includes('DJ') || p.soundSetupTier) {
+                          const pyro = Boolean(p.specialFxRates?.coldPyroPrice);
+                          badgeStr = `🎶 Grand Rig • ${pyro ? '🎆 Cold Pyro' : '4h Live Set'}`;
+                        } else if (itemType.includes('CATERING') || p.cuisines) {
+                          const isPureVeg = p.foodType === 'Pure Veg' || (item.pricePerPlateVeg && !item.pricePerPlateNonVeg);
+                          const isNonVegOnly = (item.pricePerPlateNonVeg && !item.pricePerPlateVeg);
+                          const foodLabel = isPureVeg ? '🥦 Pure Veg' : (isNonVegOnly ? '🍗 Non-Veg' : '🥦 Veg & Non-Veg');
+                          badgeStr = `${foodLabel} • 🍽️ Royal Buffet`;
+                        } else if (itemType.includes('MAKEUP') || p.makeupTechnique) {
+                          const doorstep = p.isDoorstepAvailable ? '🚗 Doorstep Visit' : '💄 Studio Visit';
+                          badgeStr = `✨ HD Bridal • ${doorstep}`;
+                        } else if (itemType.includes('PANDIT') || p.supportedCeremonies) {
+                          badgeStr = `🪔 Vedic Rituals • 🕉️ Hawan Samagri`;
+                        } else if (itemType.includes('DECOR') || p.floralType) {
+                          badgeStr = `🌸 Exotic Florals • ✨ Custom Neon`;
+                        } else if (item.itemType !== 'TICKET' && !itemType.includes('TICKET') && !itemType.includes('PASS')) {
+                          const valet = p.valetAvailable ?? true;
+                          const ac = p.centralAc !== false;
+                          const hasPkgs = Array.isArray(item.packages) && item.packages.length > 0;
+                          badgeStr = `${hasPkgs ? `🎁 ${item.packages.length} Packages` : (valet ? '🅿️ Valet Parking' : '🅿️ Parking')} • ${ac ? '❄️ AC Hall' : 'Spacious'}`;
+                        }
+
+                        if (!badgeStr) return null;
+                        return (
+                          <View style={styles.cardCategoryFeatureRow}>
+                            <Text style={styles.cardCategoryFeatureText}>{badgeStr}</Text>
+                          </View>
+                        );
+                      })()}
 
                       {/* Capacity Badge in Item Bar */}
                       {(item.capacity || item.maxGuests) ? (
@@ -1471,6 +2187,257 @@ const styles = StyleSheet.create({
     color: '#0284c7',
     marginLeft: 4,
   },
+  cardCategoryFeatureRow: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 8,
+    paddingVertical: 3.5,
+    borderRadius: 7,
+    alignSelf: 'flex-start',
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  cardCategoryFeatureText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  occasionSubSection: {
+    backgroundColor: '#fff1f2',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#fecdd3',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    marginBottom: 8,
+  },
+  occasionSubHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  occasionSubTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  occasionBadgePill: {
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+  },
+  occasionBadgePillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#e11d48',
+  },
+  occasionBannerSubtitle: {
+    fontSize: 11,
+    color: '#64748b',
+    fontWeight: '500',
+    marginBottom: 8,
+  },
+  occasionSubScroll: {
+    gap: 8,
+    paddingRight: 16,
+  },
+  selectedSingleSubcatContainer: {
+    marginTop: 6,
+    gap: 8,
+  },
+  selectedSingleSubcatCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1.5,
+    borderColor: '#e11d48',
+    shadowColor: '#e11d48',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  selectedSingleTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  selectedSingleIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#fff1f2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selectedSingleTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+  selectedSingleActiveBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#e11d48',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    gap: 3,
+  },
+  selectedSingleActiveText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#ffffff',
+    textTransform: 'uppercase',
+  },
+  selectedSingleTagline: {
+    fontSize: 11,
+    color: '#64748b',
+    marginTop: 2,
+  },
+  viewItemsPill: {
+    backgroundColor: '#fff1f2',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+  },
+  viewItemsPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#e11d48',
+  },
+  showAllSubcatsBtn: {
+    alignSelf: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: '#f1f5f9',
+  },
+  showAllSubcatsBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  subCategoryBoxesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 8,
+    marginTop: 6,
+  },
+  subCategoryBoxCard: {
+    width: '48.5%',
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    padding: 10,
+    borderWidth: 1.5,
+    borderColor: '#f1f5f9',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 2,
+    minHeight: 96,
+    justifyContent: 'space-between',
+  },
+  subCategoryBoxCardActive: {
+    borderColor: '#e11d48',
+    backgroundColor: '#fff1f2',
+    shadowColor: '#e11d48',
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  subCategoryBoxTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  subCategoryBoxIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#f8fafc',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+  },
+  subCategoryBoxIconWrapActive: {
+    backgroundColor: '#ffe4e6',
+    borderColor: '#fecdd3',
+  },
+  subCategoryBoxIconEmoji: {
+    fontSize: 18,
+  },
+  subCategoryBoxActivePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#e11d48',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  subCategoryBoxActivePillText: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  subCategoryBoxPill: {
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  subCategoryBoxPillText: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#64748b',
+  },
+  subCategoryBoxLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0f172a',
+    lineHeight: 16,
+    marginBottom: 2,
+  },
+  subCategoryBoxLabelActive: {
+    color: '#be185d',
+  },
+  subCategoryBoxTagline: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#64748b',
+  },
+  occasionSubChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  occasionSubChipActive: {
+    backgroundColor: '#e11d48',
+    borderColor: '#e11d48',
+  },
+  occasionSubChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  occasionSubChipTextActive: {
+    color: '#ffffff',
+  },
   cardCapacityRow: {
     marginBottom: 8,
   },
@@ -1626,5 +2593,236 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 13,
     fontWeight: '900',
+  },
+  quickFiltersContainer: {
+    backgroundColor: '#ffffff',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  quickFiltersScroll: {
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  quickFilterChip: {
+    backgroundColor: '#f8fafc',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  quickFilterChipActive: {
+    backgroundColor: '#e11d48',
+    borderColor: '#e11d48',
+  },
+  quickFilterChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  quickFilterChipTextActive: {
+    color: '#ffffff',
+  },
+  viewModeToggle: {
+    flexDirection: 'row',
+    backgroundColor: '#f1f5f9',
+    borderRadius: 10,
+    padding: 3,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  viewModeBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 7,
+  },
+  viewModeBtnActive: {
+    backgroundColor: '#ffffff',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  emptyPromptRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  emptyPromptChip: {
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  emptyPromptChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  cardPlatesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  cardPlateVegBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f0fdf4',
+    borderWidth: 1,
+    borderColor: '#bbf7d0',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    gap: 4,
+  },
+  vegDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#16a34a',
+  },
+  cardPlateVegText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#15803d',
+  },
+  cardPlateNonVegBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff1f2',
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    gap: 4,
+  },
+  nonVegDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#e11d48',
+  },
+  cardPlateNonVegText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#be123c',
+  },
+  cardPackageInclusionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fef3c7',
+    borderWidth: 1,
+    borderColor: '#fde68a',
+    paddingHorizontal: 8,
+    paddingVertical: 3.5,
+    borderRadius: 7,
+    gap: 4,
+    alignSelf: 'flex-start',
+    marginBottom: 8,
+  },
+  cardPackageInclusionsText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#92400e',
+  },
+  gridCardsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  gridCelebrationCard: {
+    width: (width - 48 - 12) / 2,
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#f1f5f9',
+    overflow: 'hidden',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+    marginBottom: 4,
+  },
+  gridCardCover: {
+    width: '100%',
+    height: 120,
+    position: 'relative',
+    backgroundColor: '#f1f5f9',
+  },
+  gridCardImg: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  cardRatingPillMini: {
+    position: 'absolute',
+    bottom: 6,
+    left: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: 6,
+    gap: 2,
+  },
+  cardRatingTextMini: {
+    fontSize: 9.5,
+    fontWeight: '900',
+    color: '#0f172a',
+  },
+  cardLikeBtnMini: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gridCardDetails: {
+    padding: 10,
+  },
+  gridItemType: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#e11d48',
+    textTransform: 'uppercase',
+    marginBottom: 2,
+  },
+  gridItemTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0f172a',
+    marginBottom: 4,
+  },
+  gridItemPrice: {
+    fontSize: 12.5,
+    fontWeight: '900',
+    color: '#0f172a',
+    marginBottom: 3,
+  },
+  gridPlateRateText: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#15803d',
+    marginBottom: 2,
+  },
+  gridItemCap: {
+    fontSize: 9.5,
+    fontWeight: '600',
+    color: '#64748b',
   },
 });

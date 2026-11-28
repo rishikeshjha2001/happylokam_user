@@ -14,39 +14,106 @@ import {
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://happylokam.com/api/v1').replace(/\/$/, '');
 
-async function fetchWithAuth(endpoint: string, options: RequestInit = {}): Promise<any> {
-  const session = await RoomDatabase.getUserSession();
+async function fetchWithAuth(endpoint: string, options: RequestInit = {}, allowRetry = true): Promise<any> {
+  const token = await RoomDatabase.getAuthToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string> || {}),
   };
 
-  if (session?.token) {
-    headers.Authorization = `Bearer ${session.token}`;
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
+  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+
   try {
-    const res = await fetch(`${API_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`, {
+    const res = await fetch(`${API_URL}${normalizedEndpoint}`, {
       ...options,
       headers,
     });
     if (!res.ok) {
+      if (
+        res.status === 401 &&
+        token &&
+        allowRetry &&
+        !normalizedEndpoint.startsWith('/auth/login') &&
+        !normalizedEndpoint.startsWith('/auth/register') &&
+        !normalizedEndpoint.startsWith('/auth/refresh')
+      ) {
+        try {
+          const refreshRes = await fetch(`${API_URL}/auth/refresh`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+          });
+          if (refreshRes.ok) {
+            const refreshData = await refreshRes.json().catch(() => ({}));
+            const nextToken = refreshData?.token;
+            if (typeof nextToken === 'string' && nextToken.trim()) {
+              const currentUser = await RoomDatabase.getUserSession();
+              if (currentUser) {
+                await RoomDatabase.saveUserSession({ ...currentUser, token: nextToken.trim() });
+              }
+              return fetchWithAuth(
+                endpoint,
+                {
+                  ...options,
+                  headers: {
+                    ...(options.headers as Record<string, string> || {}),
+                    Authorization: `Bearer ${nextToken.trim()}`,
+                  },
+                },
+                false
+              );
+            }
+          } else if (refreshRes.status === 401) {
+            await RoomDatabase.clearUserSession();
+          }
+        } catch {
+          // Ignore refresh network errors and surface original response
+        }
+      }
+
+      if (res.status === 401 && (!allowRetry || !token)) {
+        await RoomDatabase.clearUserSession();
+      }
+
       const text = await res.text().catch(() => '');
       try {
         const parsed = JSON.parse(text);
-        return { success: false, error: parsed.error || parsed.message || 'Request failed', ...parsed };
+        return {
+          success: false,
+          status: res.status,
+          error: parsed.error || parsed.message || 'Request failed',
+          ...parsed,
+        };
       } catch {
-        return { success: false, error: text || `HTTP ${res.status} error` };
+        return { success: false, status: res.status, error: text || `HTTP ${res.status} error` };
       }
     }
     return await res.json();
   } catch (err: any) {
     console.warn(`[API] Network error on ${endpoint}:`, err);
-    return { success: false, error: err?.message || 'Network error. Please check your connection.', data: [] };
+    return {
+      success: false,
+      status: 0,
+      error: err?.message || 'Network error. Please check your connection.',
+      data: [],
+    };
   }
 }
 
-export const apiClient = {
+export interface ApiClient {
+  get: (endpoint: string) => Promise<any>;
+  post: (endpoint: string, body?: any) => Promise<any>;
+  put: (endpoint: string, body?: any) => Promise<any>;
+  delete: (endpoint: string) => Promise<any>;
+}
+
+export const apiClient: ApiClient = {
   get: (endpoint: string) => fetchWithAuth(endpoint, { method: 'GET' }),
   post: (endpoint: string, body: any) => fetchWithAuth(endpoint, { method: 'POST', body: JSON.stringify(body) }),
   put: (endpoint: string, body: any) => fetchWithAuth(endpoint, { method: 'PUT', body: JSON.stringify(body) }),
@@ -101,8 +168,7 @@ export const getVenues = async (category = 'All'): Promise<DbVenue[]> => {
           ? item.images
           : (item.imageUrl ? [item.imageUrl] : (item.image ? [item.image] : []));
         const resolvedImages = rawImgs.map(resolveImageUrl).filter(Boolean);
-        const fallback = 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80';
-        const primaryImage = resolvedImages.length > 0 ? resolvedImages[0] : fallback;
+        const primaryImage = resolvedImages.length > 0 ? resolvedImages[0] : '';
 
         return {
           id: item.id || `venue-${idx}`,
@@ -113,7 +179,7 @@ export const getVenues = async (category = 'All'): Promise<DbVenue[]> => {
           rating: item.rating || 4.9,
           reviews: item.reviews || 120,
           image: primaryImage,
-          images: resolvedImages.length > 0 ? resolvedImages : [fallback],
+          images: resolvedImages,
           type: item.type || item.category || 'Venue',
           category: item.category || item.type || 'Venue',
           subCategory: item.subCategory || '',
@@ -158,7 +224,7 @@ export const getPackages = async (): Promise<DbPackage[]> => {
         tags: Array.isArray(ev.features) && ev.features.length > 0 ? ev.features.slice(0, 3) : [],
         price: typeof ev.price === 'number' ? `₹${ev.price.toLocaleString('en-IN')}` : (ev.price || '₹499'),
         rating: ev.rating || 4.9,
-        image: ev.imageUrl && ev.imageUrl.startsWith('http') ? ev.imageUrl : 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+        image: ev.imageUrl && ev.imageUrl.startsWith('http') ? ev.imageUrl : '',
         type: ev.category || 'Celebration Pass',
         location: ev.location,
         time: ev.time || '6:00 PM – 11:30 PM',
@@ -187,7 +253,7 @@ export const getLoksafari = async (): Promise<DbLokSafariItem[]> => {
         difficulty: (pkg.difficulty || 'Moderate') as any,
         rating: pkg.rating || 4.9,
         highlights: Array.isArray(pkg.highlights) ? pkg.highlights : [],
-        image: pkg.imageUrl && pkg.imageUrl.startsWith('http') ? pkg.imageUrl : 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+        image: pkg.imageUrl && pkg.imageUrl.startsWith('http') ? pkg.imageUrl : '',
         type: pkg.type || 'Eco Expedition',
         location: pkg.location,
       }));
@@ -210,7 +276,7 @@ export const getCategories = async (): Promise<DbCategory[]> => {
         type: c.name,
         title: c.name,
         count: `${c.items?.length || 0} Options`,
-        image: c.image || 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+        image: c.image || '',
         size: 'large' as const,
       }));
       // Merge with default categories to make sure all celebration types are available
@@ -441,3 +507,5 @@ export const verifyRazorpayPayment = async (payload: {
     throw err;
   }
 };
+
+export default apiClient;

@@ -176,18 +176,18 @@ export async function getAdminSectionItemById(itemId: string): Promise<AdminSect
         id: itemData.id,
         title: itemData.title || itemData.name,
         subtitle: itemData.partner?.businessName || itemData.subCategory || itemData.category,
-        badge: itemData.category || 'Featured',
-        cornerTag: itemData.category || 'SPECIAL',
-        location: itemData.location || itemData.city || 'India',
+        badge: itemData.category || '',
+        cornerTag: itemData.category || '',
+        location: itemData.location || itemData.city || '',
         itemType: 'BOOKING',
-        price: typeof itemData.price === 'number' ? itemData.price : (itemData.pricing || 1499),
+        price: typeof itemData.price === 'number' ? itemData.price : (typeof itemData.pricing === 'number' ? itemData.pricing : 0),
         priceUnit: itemData.pricingUnit || 'per booking',
-        image: Array.isArray(itemData.images) && itemData.images[0] ? itemData.images[0] : (itemData.imageUrl || 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80'),
+        image: Array.isArray(itemData.images) && itemData.images[0] ? itemData.images[0] : (itemData.imageUrl || ''),
         images: itemData.images,
-        features: itemData.features || ['Verified Quality', 'Instant Digital Pass', 'Dedicated Coordination'],
+        features: Array.isArray(itemData.features) ? itemData.features : [],
         description: itemData.description,
-        rating: itemData.rating || 4.9,
-        reviews: itemData.reviews || itemData.totalBookings || 12,
+        rating: itemData.rating || 0,
+        reviews: itemData.reviews || itemData.totalBookings || 0,
         capacity: itemData.capacity || itemData.maxGuests,
         minGuests: itemData.minGuests,
         maxGuests: itemData.maxGuests || itemData.capacity,
@@ -221,6 +221,7 @@ export async function bookSectionItem(
     bookingTime?: string;
     quantity?: number;
     guestCount?: number;
+    bookingOption?: 'PER_PLATE' | 'FULL_VENUE';
     platesCount?: number;
     vegPlatesCount?: number;
     nonVegPlatesCount?: number;
@@ -228,6 +229,9 @@ export async function bookSectionItem(
     pricePerPlateNonVeg?: number;
     bookingDays?: number;
     customSubtotal?: number;
+    customGrossTotal?: number;
+    paymentMode?: 'TOKEN' | 'FULL';
+    walletPreDeducted?: boolean;
     pricePerPlate?: number;
     userName: string;
     userPhone: string;
@@ -236,6 +240,7 @@ export async function bookSectionItem(
     walletDiscount?: number;
     celebrationType?: string;
     selectedAddOns?: any[];
+    selectedPackage?: { name: string; price: number; guests?: number };
   }
 ): Promise<{ success: boolean; data?: any; error?: string }> {
   try {
@@ -273,16 +278,7 @@ export async function bookSectionItem(
   }
 }
 
-export const PRESET_CELEBRATION_IMAGES = [
-  { label: 'Happy Birthday Party', title: 'Happy Birthday Party', url: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Royal Wedding Varmala', title: 'Royal Wedding Varmala', url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Mandap Decor', title: 'Mandap', url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Heritage Palace', title: 'Heritage', url: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Glasshouse Lawn', title: 'Glasshouse', url: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80' },
-  { label: 'Birthday Sparkles', title: 'Birthday', url: 'https://images.unsplash.com/photo-1533104816931-20fa691ff6ca?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Dandiya Night', title: 'Dandiya', url: 'https://images.unsplash.com/photo-1604928141064-207cea6f571f?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Royal Suites', title: 'Suites', url: 'https://images.unsplash.com/photo-1522413452208-99663e031df3?auto=format&fit=crop&w=800&q=80' },
-];
+export const PRESET_CELEBRATION_IMAGES: Array<{ label: string; title: string; url: string }> = [];
 
 const HERO_SLIDES_STORAGE_KEY = '@happylokam_admin_hero_slides_v4';
 

@@ -139,7 +139,13 @@ export default function LokSafariTab() {
                   onPress={() => setCheckoutItem(item)}
                   style={styles.cardImageTouch}
                 >
-                  <Image source={{ uri: item.image }} style={styles.cardImage} />
+                  {item.image && item.image.trim() ? (
+                    <Image source={{ uri: item.image }} style={styles.cardImage} />
+                  ) : (
+                    <View style={[styles.cardImage as any, { backgroundColor: '#1e293b', alignItems: 'center', justifyContent: 'center' }]}>
+                      <Compass size={32} color="#10b981" />
+                    </View>
+                  )}
                   <View style={styles.cardOverlay} />
 
                   {/* Star Rating Badge */}

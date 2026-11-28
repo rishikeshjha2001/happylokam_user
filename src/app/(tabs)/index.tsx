@@ -58,6 +58,7 @@ import { DbHeroSlide, DbVenue, DbPackage, DB_HERO_SLIDES } from '../../constants
 import RoomDatabase from '../../services/roomDatabase';
 import { calculateDistanceKm, formatDistance } from '../../utils/distance';
 import SwipeTabContainer from '../../components/SwipeTabContainer';
+import { resolvePhotoUri } from '../../utils/photo';
 import {
   AdminCustomSection,
   AdminCustomCategory,
@@ -118,6 +119,7 @@ export default function HomeTab() {
   const [packages, setPackages] = useState<DbPackage[]>([]);
   const [adminSections, setAdminSections] = useState<AdminCustomSection[]>([]);
   const [adminCategories, setAdminCategories] = useState<AdminCustomCategory[]>([]);
+  const [recommendations, setRecommendations] = useState<MLRecommendationResult[]>([]);
   const [userProfile, setUserProfile] = useState<{ name: string; email: string; balance: number } | null>(null);
 
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -232,6 +234,59 @@ export default function HomeTab() {
       setVenues(venueData);
       setPackages(pkgData);
       setAdminSections(customSecs);
+
+      // Compute AI/ML Recommendations across Catalog
+      try {
+        const candidateItems: any[] = [
+          ...(venueData || []).map((v: any) => ({
+            id: v.id,
+            title: v.title || v.name,
+            category: v.category || 'VENUE',
+            price: typeof v.price === 'number' ? v.price : (Number(v.pricePerPlateVeg || v.baseHallPrice || 0)),
+            rating: Number(v.rating || 0),
+            capacity: Number(v.capacity || v.maxGuests || 0),
+            location: v.location || v.city || '',
+            image: v.image || v.imageUrl || '',
+            type: v.type || 'VENUE',
+            tags: Array.isArray(v.tags) ? v.tags : [],
+          })),
+          ...(pkgData || []).map((p: any) => ({
+            id: p.id,
+            title: p.title || p.name,
+            category: 'PACKAGE',
+            price: typeof p.price === 'number' ? p.price : (Number(p.pricePerPlateVeg || p.baseHallPrice || 0)),
+            rating: Number(p.rating || 0),
+            capacity: Number(p.capacity || p.maxGuests || 0),
+            location: p.location || '',
+            image: p.image || p.imageUrl || '',
+            type: 'PACKAGE',
+            tags: Array.isArray(p.tags) ? p.tags : [],
+          })),
+          ...(customSecs || []).flatMap((s: any) =>
+            (s.items || []).map((it: any) => ({
+              id: it.id,
+              title: it.title || it.name,
+              category: it.type || s.title || 'CELEBRATION',
+              price: typeof it.price === 'number' ? it.price : (Number(it.pricePerPlateVeg || it.baseHallPrice || 0)),
+              rating: Number(it.rating || 0),
+              capacity: Number(it.capacity || it.maxGuests || 0),
+              location: it.location || '',
+              image: it.image || it.imageUrl || '',
+              type: it.itemType || it.type || 'CELEBRATION',
+              tags: Array.isArray(it.tags) ? it.tags : [],
+            }))
+          ),
+        ];
+
+        const recs = MLRecommendation.recommend(candidateItems, {
+          userCity: savedLoc || 'Patna',
+          limit: 6,
+        });
+        setRecommendations(recs);
+      } catch (recErr) {
+        console.warn('ML recommendation error:', recErr);
+      }
+
       if (savedLoc) {
         setSelectedCity(savedLoc);
       }
@@ -378,7 +433,7 @@ export default function HomeTab() {
         subtitle: item.subtitle || '',
         location: item.location || item.city || '',
         price: String(item.price || ''),
-        image: item.image || item.imageUrl || '',
+        image: resolvePhotoUri(item.image || item.imageUrl || item.images),
         itemType: item.itemType || (item.type?.toLowerCase().includes('ticket') ? 'TICKET' : 'BOOKING'),
         category: item.category || item.type || item.cornerTag || item.tag || '',
         cornerTag: item.cornerTag || item.tag || '',
@@ -421,7 +476,7 @@ export default function HomeTab() {
   const activeHero = slides[currentSlide] || {
     title: 'Summer Wedding Fiesta',
     subtitle: 'Flat 20% off on premium venues',
-    image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80',
+    image: 'hero_birthday_throne',
     badge: 'Featured',
   };
 
@@ -759,12 +814,16 @@ export default function HomeTab() {
                       }}
                       activeOpacity={0.85}
                     >
-                      <Image
-                        source={{
-                          uri: item.image || item.imageUrl || 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
-                        }}
-                        style={styles.suggestionThumb}
-                      />
+                      {(() => {
+                        const thumb = resolvePhotoUri(item.image || item.imageUrl || item.images);
+                        return thumb ? (
+                          <Image source={{ uri: thumb }} style={styles.suggestionThumb} />
+                        ) : (
+                          <View style={[styles.suggestionThumb as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
+                            <Sparkles size={16} color="#cbd5e1" />
+                          </View>
+                        );
+                      })()}
                       <View style={{ flex: 1, marginLeft: 10 }}>
                         <Text style={styles.suggestionTitle} numberOfLines={1}>
                           {item.title || item.name}
@@ -813,9 +872,11 @@ export default function HomeTab() {
                 { label: '🏊‍♂️ Pool Party', query: 'pool', category: 'Pool Party' },
                 { label: '🍸 Cocktail Night', query: 'cocktail', category: 'Cocktail Night' },
                 { label: '🪔 Festive Puja', query: 'puja', category: 'Festive Puja' },
+                { label: '👶 Baby Shower', query: 'baby', category: 'Baby Shower' },
                 { label: '🤝 Reunion', query: 'reunion', category: 'Reunion' },
                 { label: '🔥 Vedic Pandit', query: 'pandit', category: 'Pandit' },
-                { label: '🍽️ Catering Feasts', query: 'catering', category: 'Catering' },
+                { label: '🍽️ Restros & Dining', query: 'restro', category: 'Restaurants & Restro' },
+                { label: '🍛 Catering Feasts', query: 'catering', category: 'Catering' },
                 { label: '🏰 Luxury Venues', query: 'venue', category: 'Venues' },
                 { label: '📸 Photo Shoots', query: 'shoot', category: 'Photography' },
               ].map((chip) => {
@@ -865,8 +926,131 @@ export default function HomeTab() {
             ))}
           </View>
 
+          {/* ========================================== */}
+          {/* ML RECOMMENDATIONS: RECOMMENDED FOR YOU    */}
+          {/* ========================================== */}
+          {recommendations.length > 0 && (
+            <View style={{ marginTop: 22 }}>
+              <View style={styles.sectionHeaderRow}>
+                <View>
+                  <View style={[styles.secCustomTagPill, { backgroundColor: '#fef3c7', borderColor: '#fde68a' }]}>
+                    <Text style={[styles.secCustomTagText, { color: '#b45309' }]}>✨ AI CURATED FOR YOU</Text>
+                  </View>
+                  <Text style={styles.sectionTitle}>Recommended For You</Text>
+                  <Text style={styles.sectionSubtitle}>Personalized based on your celebration style</Text>
+                </View>
+                <TouchableOpacity
+                  style={styles.viewAllRow}
+                  onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'All' } })}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.viewAllText}>Explore All</Text>
+                  <ChevronRight size={14} color="#e11d48" />
+                </TouchableOpacity>
+              </View>
 
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.horizontalList}
+              >
+                {recommendations.map((rec) => {
+                  const it = rec.item;
+                  const isLiked = likedIds.includes(it.id);
+                  return (
+                    <View key={`rec-${it.id}`} style={styles.horizontalCard}>
+                      <TouchableOpacity
+                        activeOpacity={0.9}
+                        onPress={() => handleOpenDetail(it)}
+                        style={styles.cardImageContainer}
+                      >
+                        {(() => {
+                          const recPhoto = resolvePhotoUri(it.image);
+                          return recPhoto ? (
+                            <Image source={{ uri: recPhoto }} style={styles.cardImage} />
+                          ) : (
+                            <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
+                              <Sparkles size={24} color="#cbd5e1" />
+                            </View>
+                          );
+                        })()}
+                        <View style={styles.cardImageOverlay} />
 
+                        {/* Match Score Badge */}
+                        <View style={styles.recMatchScoreBadge}>
+                          <Sparkles size={10} color="#ffffff" />
+                          <Text style={styles.recMatchScoreText}>{rec.matchScore}% Match</Text>
+                        </View>
+
+                        <TouchableOpacity
+                          style={styles.likeBtn}
+                          onPress={() => toggleLike(it)}
+                          activeOpacity={0.8}
+                        >
+                          <Heart
+                            size={15}
+                            color={isLiked ? '#e11d48' : '#475569'}
+                            fill={isLiked ? '#e11d48' : 'transparent'}
+                          />
+                        </TouchableOpacity>
+
+                        <View style={styles.ratingBadge}>
+                          <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
+                          <Text style={styles.ratingText}>{it.rating || 4.9}</Text>
+                        </View>
+                      </TouchableOpacity>
+
+                      <View style={styles.cardContent}>
+                        <TouchableOpacity activeOpacity={0.85} onPress={() => handleOpenDetail(it)}>
+                          <Text style={styles.cardTitle} numberOfLines={1}>
+                            {it.title}
+                          </Text>
+                          {it.location ? (
+                            <View style={styles.locationRow}>
+                              <MapPin size={12} color="#94a3b8" style={{ marginRight: 3 }} />
+                              <Text style={styles.locationText} numberOfLines={1}>
+                                {it.location}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </TouchableOpacity>
+
+                        {/* XAI Recommendation Reason Pill */}
+                        {rec.reasons.length > 0 && (
+                          <View style={styles.recReasonPill}>
+                            <Text style={styles.recReasonText} numberOfLines={1}>
+                              {rec.reasons[0]}
+                            </Text>
+                          </View>
+                        )}
+
+                        <View style={styles.cardFooter}>
+                          <View style={styles.typePill}>
+                            <Text style={styles.typePillText}>{it.type || 'Celebration'}</Text>
+                          </View>
+                          <View style={styles.priceContainer}>
+                            <Text style={styles.startsAtText}>From</Text>
+                            <Text style={styles.priceValue}>
+                              {typeof it.price === 'number' ? `₹${it.price.toLocaleString('en-IN')}` : it.price}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <TouchableOpacity
+                          style={styles.cardBookNowBtn}
+                          onPress={() => handleBookNow(it)}
+                          activeOpacity={0.85}
+                        >
+                          <Calendar size={13} color="#ffffff" />
+                          <Text style={styles.cardBookNowText}>Reserve Experience</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
 
           {/* ========================================== */}
           {/* DYNAMIC ADMIN CUSTOM CATEGORIES            */}
@@ -883,7 +1067,7 @@ export default function HomeTab() {
                 </View>
                 <TouchableOpacity
                   style={styles.viewAllRow}
-                  onPress={() => router.push('/(tabs)/explore')}
+                  onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'All' } })}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.viewAllText}>View All</Text>
@@ -908,7 +1092,16 @@ export default function HomeTab() {
                       })
                     }
                   >
-                    <Image source={{ uri: cat.image }} style={styles.catBannerImg} />
+                    {(() => {
+                      const catPhoto = resolvePhotoUri(cat.image);
+                      return catPhoto ? (
+                        <Image source={{ uri: catPhoto }} style={styles.catBannerImg} />
+                      ) : (
+                        <View style={[styles.catBannerImg as any, { backgroundColor: '#1e293b', alignItems: 'center', justifyContent: 'center' }]}>
+                          <Sparkles size={24} color="#fda4af" />
+                        </View>
+                      );
+                    })()}
                     <View style={styles.catBannerOverlay} />
                     {cat.tag && (
                       <View style={styles.catTagBadge}>
@@ -946,7 +1139,7 @@ export default function HomeTab() {
                 </View>
                 <TouchableOpacity
                   style={styles.viewAllRow}
-                  onPress={() => router.push('/(tabs)/explore')}
+                  onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: sec.title } })}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.viewAllText}>View All</Text>
@@ -968,7 +1161,16 @@ export default function HomeTab() {
                         onPress={() => handleOpenDetail(it)}
                         style={styles.cardImageContainer}
                       >
-                        <Image source={{ uri: it.image }} style={styles.cardImage} />
+                        {(() => {
+                          const secPhoto = resolvePhotoUri(it.image || (it as any).imageUrl || (it as any).images);
+                          return secPhoto ? (
+                            <Image source={{ uri: secPhoto }} style={styles.cardImage} />
+                          ) : (
+                            <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
+                              <Sparkles size={24} color="#cbd5e1" />
+                            </View>
+                          );
+                        })()}
                         <View style={styles.cardImageOverlay} />
 
                         {it.cornerTag ? (
@@ -1098,7 +1300,7 @@ export default function HomeTab() {
                 </View>
                 <TouchableOpacity
                   style={styles.viewAllRow}
-                  onPress={() => router.push('/(tabs)/explore')}
+                  onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'Venues' } })}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.viewAllText}>View All</Text>
@@ -1121,7 +1323,16 @@ export default function HomeTab() {
                         onPress={() => handleOpenDetail(venue)}
                         style={styles.cardImageContainer}
                       >
-                        <Image source={{ uri: venue.image }} style={styles.cardImage} />
+                        {(() => {
+                          const vPhoto = resolvePhotoUri(venue.image || (venue as any).imageUrl || (venue as any).images);
+                          return vPhoto ? (
+                            <Image source={{ uri: vPhoto }} style={styles.cardImage} />
+                          ) : (
+                            <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
+                              <Building2 size={24} color="#cbd5e1" />
+                            </View>
+                          );
+                        })()}
                         <View style={styles.cardImageOverlay} />
 
                         <TouchableOpacity
@@ -1214,7 +1425,7 @@ export default function HomeTab() {
                 </View>
                 <TouchableOpacity
                   style={styles.viewAllRow}
-                  onPress={() => router.push('/(tabs)/explore')}
+                  onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'Packages' } })}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.viewAllText}>View All</Text>
@@ -1236,7 +1447,16 @@ export default function HomeTab() {
                         onPress={() => handleOpenDetail(pkg)}
                         style={styles.cardImageContainer}
                       >
-                        <Image source={{ uri: pkg.image }} style={styles.cardImage} />
+                        {(() => {
+                          const pkgPhoto = resolvePhotoUri(pkg.image || (pkg as any).imageUrl || (pkg as any).images);
+                          return pkgPhoto ? (
+                            <Image source={{ uri: pkgPhoto }} style={styles.cardImage} />
+                          ) : (
+                            <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
+                              <Sparkles size={24} color="#cbd5e1" />
+                            </View>
+                          );
+                        })()}
                         <View style={styles.cardImageOverlay} />
 
                         <TouchableOpacity
@@ -2499,5 +2719,41 @@ const styles = StyleSheet.create({
   cardFavBtn: { position: 'absolute', top: 10, right: 10, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(15,23,42,0.45)', alignItems: 'center', justifyContent: 'center' },
   cardCategory: { fontSize: 11, fontWeight: '700', color: '#e11d48', textTransform: 'uppercase' },
   cardBottomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 8 },
+  recMatchScoreBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#e11d48',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+    shadowColor: '#e11d48',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  recMatchScoreText: {
+    fontSize: 9.5,
+    fontWeight: '900',
+    color: '#ffffff',
+  },
+  recReasonPill: {
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#dbeafe',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginBottom: 6,
+  },
+  recReasonText: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#1d4ed8',
+  },
 });
 

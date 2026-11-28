@@ -168,8 +168,10 @@ export default function EventPlannerScreen() {
               id: e.id,
               title: e.title,
               subtitle: e.description,
-              image: e.image || 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800',
-              price: typeof e.price === 'string' ? (parseInt(e.price.replace(/\D/g, ''), 10) || 1499) : 1499,
+              image: e.image || '',
+              price: typeof e.price === 'string'
+                ? (parseInt(e.price.replace(/\D/g, ''), 10) || 0)
+                : (typeof e.price === 'number' ? e.price : 0),
               rating: e.rating || 5,
               location: e.location,
               itemType: 'BOOKING',
@@ -428,7 +430,18 @@ export default function EventPlannerScreen() {
                   activeOpacity={0.88}
                 >
                   <View style={styles.themeImageWrap}>
-                    <Image source={{ uri: theme.image }} style={styles.themeImage} />
+                    {theme.image ? (
+                      <Image source={{ uri: theme.image }} style={styles.themeImage} />
+                    ) : (
+                      <View
+                        style={[
+                          styles.themeImage as any,
+                          { backgroundColor: theme.color || '#be123c', alignItems: 'center', justifyContent: 'center' },
+                        ]}
+                      >
+                        <Sparkles size={26} color="rgba(255,255,255,0.65)" />
+                      </View>
+                    )}
                     <View style={styles.themeGradientOverlay} />
                     <View style={styles.themeBadge}>
                       <Text style={styles.themeBadgeText}>{theme.badge}</Text>
@@ -806,7 +819,18 @@ export default function EventPlannerScreen() {
             <View style={{ gap: 12 }}>
               {matchingItems.map((pkg) => (
                 <View key={pkg.id} style={styles.packageCard}>
-                  <Image source={{ uri: pkg.image }} style={styles.packageImage} />
+                  {pkg.image ? (
+                    <Image source={{ uri: pkg.image }} style={styles.packageImage} />
+                  ) : (
+                    <View
+                      style={[
+                        styles.packageImage as any,
+                        { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
+                      ]}
+                    >
+                      <Sparkles size={20} color="#cbd5e1" />
+                    </View>
+                  )}
                   <View style={styles.packageContent}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Text style={styles.packageTitle} numberOfLines={1}>{pkg.title}</Text>

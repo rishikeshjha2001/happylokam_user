@@ -42,7 +42,7 @@ const EXPERIENCES: ExperienceItem[] = [
     rating: 4.9,
     duration: '3.5 Hours',
     price: 899,
-    image: 'https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80',
+    image: '',
     description: 'Exclusive sunset luxury river cruise along NIT Ghat with folk music and VIP deck seating for the Ganga Aarti.',
   },
   {
@@ -53,7 +53,7 @@ const EXPERIENCES: ExperienceItem[] = [
     rating: 4.8,
     duration: '2.5 Hours',
     price: 650,
-    image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80',
+    image: '',
     description: 'Guided tasting tour through the historic Old Patna lanes, featuring authentic Bihari litti-chokha & royal sweets.',
   },
   {
@@ -64,7 +64,7 @@ const EXPERIENCES: ExperienceItem[] = [
     rating: 4.9,
     duration: '1 Full Day',
     price: 1850,
-    image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80',
+    image: '',
     description: 'Trek into the lush Chota Nagpur plateau, waterfall swimming, tribal lunch, and sunset canopy campfire.',
   },
   {
@@ -75,7 +75,7 @@ const EXPERIENCES: ExperienceItem[] = [
     rating: 5.0,
     duration: '4 Hours',
     price: 1200,
-    image: 'https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=800&q=80',
+    image: '',
     description: 'Private dawn rowboat through Assi to Dashashwamedh Ghats with Vedic chants and heritage silk workshop visit.',
   },
 ];
@@ -172,7 +172,13 @@ export default function CityExperiencesScreen() {
                 activeOpacity={0.9}
                 onPress={() => router.push('/(tabs)/loksafari')}
               >
-                <Image source={{ uri: item.image }} style={styles.cardImg} />
+                {item.image ? (
+                  <Image source={{ uri: item.image }} style={styles.cardImg} />
+                ) : (
+                  <View style={[styles.cardImg as any, { backgroundColor: '#1e293b', alignItems: 'center', justifyContent: 'center' }]}>
+                    <Sparkles size={26} color="#94a3b8" />
+                  </View>
+                )}
                 <View style={styles.badgeRow}>
                   <View style={styles.ratingBadge}>
                     <Star size={12} color="#f59e0b" fill="#f59e0b" />

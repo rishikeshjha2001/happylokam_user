@@ -123,6 +123,7 @@ export default function RootLayout() {
         <Stack.Screen name="city-experiences" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="ticket-wallet" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="vendor-spotlight" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="subcategory-items" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="ai" options={{ presentation: "transparentModal", animation: "fade" }} />
       </Stack>
 

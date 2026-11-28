@@ -148,7 +148,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Weddings',
     type: 'Weddings',
     count: '',
-    image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'large',
   },
   {
@@ -156,7 +156,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Wedding Themes',
     type: 'Wedding Themes',
     count: '',
-    image: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'large',
   },
   {
@@ -164,7 +164,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Wedding Offers',
     type: 'Wedding Offers',
     count: '',
-    image: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'small',
   },
   {
@@ -172,7 +172,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Birthday Themes',
     type: 'Birthday Themes',
     count: '',
-    image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'small',
   },
   {
@@ -180,7 +180,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Birthdays',
     type: 'Birthdays',
     count: '',
-    image: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'small',
   },
   {
@@ -188,7 +188,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Catering',
     type: 'Catering',
     count: '',
-    image: 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'large',
   },
   {
@@ -196,7 +196,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Baby Shower',
     type: 'Baby Shower',
     count: '',
-    image: 'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'small',
   },
   {
@@ -204,7 +204,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Engagements',
     type: 'Engagements',
     count: '',
-    image: 'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'small',
   },
   {
@@ -212,7 +212,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Office Events',
     type: 'Office Events',
     count: '',
-    image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'large',
   },
   {
@@ -220,7 +220,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Decor',
     type: 'Decor',
     count: '',
-    image: 'https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'small',
   },
   {
@@ -228,7 +228,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Pandit',
     type: 'Pandit',
     count: '',
-    image: 'https://images.unsplash.com/photo-1604928141064-207cea6f571f?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'small',
   },
   {
@@ -236,7 +236,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Photography',
     type: 'Photography',
     count: '',
-    image: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'small',
   },
   {
@@ -244,7 +244,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'Venues',
     type: 'Venues',
     count: '',
-    image: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'large',
   },
   {
@@ -252,7 +252,7 @@ export const DB_CATEGORIES: DbCategory[] = [
     title: 'LokSafari',
     type: 'LokSafari',
     count: '',
-    image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+    image: '',
     size: 'small',
   },
 ];
