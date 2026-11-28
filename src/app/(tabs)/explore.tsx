@@ -204,6 +204,25 @@ export default function ExploreTab() {
       setSelectedCelebrationTab(resolved);
       if (params.subCategory) {
         setSelectedSubCategory(params.subCategory);
+      } else if (resolved === 'ALL') {
+        const c = incomingCeleb.trim().toLowerCase();
+        if (c.includes('photo') || c.includes('cinema') || c.includes('drone') || c.includes('shoot')) {
+          setSelectedSubCategory('all-photo');
+        } else if (c.includes('decor') || c.includes('floral') || c.includes('mandap') || c.includes('stage')) {
+          setSelectedSubCategory('all-decor');
+        } else if (c.includes('dj') || c.includes('sound') || c.includes('music') || c.includes('dhol')) {
+          setSelectedSubCategory('all-dj');
+        } else if (c.includes('makeup') || c.includes('bridal') || c.includes('makeover') || c.includes('beauty')) {
+          setSelectedSubCategory('all-makeup');
+        } else if (c.includes('mehndi') || c.includes('henna')) {
+          setSelectedSubCategory('all-mehndi');
+        } else if (c.includes('pandit') || c.includes('priest') || c.includes('puja') || c.includes('vedic') || c.includes('katha')) {
+          setSelectedSubCategory('all-pandit');
+        } else if (c.includes('package') || c.includes('combo')) {
+          setSelectedSubCategory('all-packages');
+        } else {
+          setSelectedSubCategory('ALL');
+        }
       } else {
         setSelectedSubCategory('ALL');
       }
