@@ -447,6 +447,18 @@ export const resetUserPassword = async (
   }
 };
 
+export const loginWithAuthOtp = async (
+  phoneOrEmail: string,
+  otp: string
+): Promise<{ success: boolean; token?: string; user?: any; error?: string; message?: string }> => {
+  try {
+    const res = await apiClient.post('/auth/login-otp', { phoneOrEmail, otp });
+    return res;
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'OTP Login failed' };
+  }
+};
+
 // 8. Offers & Promo Coupons from Admin Panel
 export const getOffers = async (): Promise<any[]> => {
   try {

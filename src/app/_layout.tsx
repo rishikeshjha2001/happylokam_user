@@ -5,6 +5,7 @@ import { useEffect, useState, useRef } from "react";
 import * as SplashScreen from "expo-splash-screen";
 import OtaSync from "../services/otaSync";
 import RoomDatabase from "../services/roomDatabase";
+import { registerForPushNotifications } from "../services/pushNotifications";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -28,6 +29,8 @@ export default function RootLayout() {
         await RoomDatabase.migrateOperationalCache('2026-11-20-clean-reset-v3');
         // Start automatic silent cloud sync (Instagram style background updates)
         OtaSync.startAutoSync();
+        // Register device push notifications
+        void registerForPushNotifications();
         // Download compatible OTA code in the background. It becomes active on
         // the next launch rather than disrupting someone mid-booking.
         void OtaSync.checkForCodeUpdate();

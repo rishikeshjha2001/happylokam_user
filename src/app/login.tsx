@@ -34,7 +34,8 @@ import {
   X,
 } from 'lucide-react-native';
 import RoomDatabase from '../services/roomDatabase';
-import { API_URL, resetUserPassword, sendAuthOtp, verifyAuthOtp } from '../services/api';
+import { API_URL, resetUserPassword, sendAuthOtp, verifyAuthOtp, loginWithAuthOtp } from '../services/api';
+import { syncDeviceTokenWithBackend, getCachedPushToken } from '../services/pushNotifications';
 import CelebrationDialog from '../components/CelebrationDialog';
 
 const { width } = Dimensions.get('window');
@@ -44,6 +45,10 @@ export default function AuthScreen() {
   const initialMode = params.mode === 'signup' ? 'signup' : 'login';
 
   const [authMode, setAuthMode] = useState<'login' | 'signup'>(initialMode);
+  const [loginMethod, setLoginMethod] = useState<'password' | 'otp'>('password');
+  const [loginOtp, setLoginOtp] = useState('');
+  const [loginOtpTimer, setLoginOtpTimer] = useState(0);
+  const [loginOtpSending, setLoginOtpSending] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -63,6 +68,8 @@ export default function AuthScreen() {
   const [resetOtp, setResetOtp] = useState('');
   const [resetNewPw, setResetNewPw] = useState('');
   const [resetConfirmPw, setResetConfirmPw] = useState('');
+  const [showResetNewPw, setShowResetNewPw] = useState(false);
+  const [showResetConfirmPw, setShowResetConfirmPw] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [otpSending, setOtpSending] = useState(false);
@@ -134,7 +141,139 @@ export default function AuthScreen() {
     return () => clearInterval(interval);
   }, [otpTimer]);
 
+  useEffect(() => {
+    let interval: any;
+    if (loginOtpTimer > 0) {
+      interval = setInterval(() => {
+        setLoginOtpTimer((prev) => (prev > 0 ? prev - 1 : 0));
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [loginOtpTimer]);
+
+  const handleSendLoginOtp = async () => {
+    if (!email.trim()) {
+      setDialogConfig({
+        visible: true,
+        type: 'warning',
+        title: 'Input Required',
+        message: 'Please enter your registered phone number or email address to receive an OTP.',
+        confirmText: 'OK',
+        onConfirm: () => setDialogConfig((prev) => ({ ...prev, visible: false })),
+      });
+      return;
+    }
+    setLoginOtpSending(true);
+    try {
+      const res = await sendAuthOtp(email.trim(), 'LOGIN');
+      if (res.success) {
+        setLoginOtpTimer(60);
+        setDialogConfig({
+          visible: true,
+          type: 'success',
+          title: 'OTP Sent! 📲',
+          message: res.message || 'Verification code sent. Valid for 5 minutes.',
+          confirmText: 'Enter Code',
+          onConfirm: () => setDialogConfig((prev) => ({ ...prev, visible: false })),
+        });
+      } else {
+        setDialogConfig({
+          visible: true,
+          type: 'danger',
+          title: 'Could Not Send OTP',
+          message: res.error || 'Failed to send OTP verification code. Please check your details.',
+          confirmText: 'OK',
+          onConfirm: () => setDialogConfig((prev) => ({ ...prev, visible: false })),
+        });
+      }
+    } catch (e: any) {
+      setDialogConfig({
+        visible: true,
+        type: 'danger',
+        title: 'Network Error',
+        message: e?.message || 'Failed to send OTP.',
+        confirmText: 'OK',
+        onConfirm: () => setDialogConfig((prev) => ({ ...prev, visible: false })),
+      });
+    } finally {
+      setLoginOtpSending(false);
+    }
+  };
+
   const handleSubmit = async () => {
+    // 1. Passwordless OTP Login
+    if (authMode === 'login' && loginMethod === 'otp') {
+      if (!email.trim() || !loginOtp.trim()) {
+        setDialogConfig({
+          visible: true,
+          type: 'warning',
+          title: 'Details Required',
+          message: 'Please enter your registered phone number or email, and the 6-digit OTP code.',
+          confirmText: 'OK',
+          onConfirm: () => setDialogConfig((prev) => ({ ...prev, visible: false })),
+        });
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const res = await loginWithAuthOtp(email.trim(), loginOtp.trim());
+        if (res.success && res.token) {
+          await RoomDatabase.saveLocation(location);
+          await RoomDatabase.saveUserSession({
+            id: res.user?.id || 'u_' + Date.now(),
+            name: res.user?.name || 'Celebration Lover',
+            email: res.user?.email || email.trim(),
+            phone: res.user?.phone || undefined,
+            gender: res.user?.gender || 'Male',
+            location: res.user?.location || location,
+            role: res.user?.role || 'USER',
+            token: res.token,
+            walletBalance: typeof res.user?.walletBalance === 'number' ? res.user.walletBalance : 0,
+            lastLogin: Date.now(),
+          });
+
+          const pushTok = await getCachedPushToken();
+          if (pushTok) {
+            void syncDeviceTokenWithBackend(pushTok, res.token);
+          }
+
+          setDialogConfig({
+            visible: true,
+            type: 'success',
+            title: 'Welcome Back! 🎉',
+            message: 'Signed in successfully via secure OTP. Explore celebrations & passes!',
+            confirmText: 'Start Exploring',
+            onConfirm: () => {
+              setDialogConfig((prev) => ({ ...prev, visible: false }));
+              router.replace('/(tabs)');
+            },
+          });
+        } else {
+          setDialogConfig({
+            visible: true,
+            type: 'danger',
+            title: 'Sign In Failed',
+            message: res.error || res.message || 'Invalid or expired OTP code. Please try again.',
+            confirmText: 'Try Again',
+            onConfirm: () => setDialogConfig((prev) => ({ ...prev, visible: false })),
+          });
+        }
+      } catch (err: any) {
+        setDialogConfig({
+          visible: true,
+          type: 'danger',
+          title: 'Connection Error',
+          message: 'Could not connect to HappyLokam servers. Please check your internet connection and try again.',
+          confirmText: 'OK',
+          onConfirm: () => setDialogConfig((prev) => ({ ...prev, visible: false })),
+        });
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     if (!email.trim() || !password.trim()) {
       setDialogConfig({
         visible: true,
@@ -231,6 +370,11 @@ export default function AuthScreen() {
           walletBalance: typeof data.user?.walletBalance === 'number' ? data.user.walletBalance : 0,
           lastLogin: Date.now(),
         });
+
+        const pushTok = await getCachedPushToken();
+        if (pushTok && data.token) {
+          void syncDeviceTokenWithBackend(pushTok, data.token);
+        }
 
         setDialogConfig({
           visible: true,
@@ -562,65 +706,152 @@ export default function AuthScreen() {
               </>
             )}
 
-            <View style={styles.inputBox}>
-              <Mail size={20} color="#94a3b8" style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="Email Address"
-                placeholderTextColor="#94a3b8"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={setEmail}
-              />
-            </View>
-
-            <View style={styles.inputBox}>
-              <Lock size={20} color="#94a3b8" style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="Password"
-                placeholderTextColor="#94a3b8"
-                secureTextEntry={!showPassword}
-                value={password}
-                onChangeText={setPassword}
-              />
-              <TouchableOpacity
-                onPress={() => setShowPassword(!showPassword)}
-                style={styles.eyeBtn}
-                activeOpacity={0.7}
-              >
-                {showPassword ? (
-                  <EyeOff size={20} color="#94a3b8" />
-                ) : (
-                  <Eye size={20} color="#94a3b8" />
-                )}
-              </TouchableOpacity>
-            </View>
-
-            {authMode === 'signup' && (
-              <View style={styles.inputBox}>
-                <Lock size={20} color="#94a3b8" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Confirm Password"
-                  placeholderTextColor="#94a3b8"
-                  secureTextEntry={!showConfirmPassword}
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                />
+            {authMode === 'login' && (
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
                 <TouchableOpacity
-                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
-                  style={styles.eyeBtn}
-                  activeOpacity={0.7}
+                  onPress={() => setLoginMethod('password')}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 10,
+                    borderRadius: 14,
+                    alignItems: 'center',
+                    backgroundColor: loginMethod === 'password' ? '#ffe4e6' : '#f8fafc',
+                    borderWidth: 1.5,
+                    borderColor: loginMethod === 'password' ? '#e11d48' : '#e2e8f0',
+                  }}
                 >
-                  {showConfirmPassword ? (
-                    <EyeOff size={20} color="#94a3b8" />
-                  ) : (
-                    <Eye size={20} color="#94a3b8" />
-                  )}
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: loginMethod === 'password' ? '#e11d48' : '#64748b' }}>
+                    Password Login
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => setLoginMethod('otp')}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 10,
+                    borderRadius: 14,
+                    alignItems: 'center',
+                    backgroundColor: loginMethod === 'otp' ? '#ffe4e6' : '#f8fafc',
+                    borderWidth: 1.5,
+                    borderColor: loginMethod === 'otp' ? '#e11d48' : '#e2e8f0',
+                  }}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: loginMethod === 'otp' ? '#e11d48' : '#64748b' }}>
+                    Instant OTP Login
+                  </Text>
                 </TouchableOpacity>
               </View>
+            )}
+
+            {authMode === 'login' && loginMethod === 'otp' ? (
+              <>
+                <View style={[styles.inputBox, { paddingRight: 6 }]}>
+                  <Mail size={20} color="#94a3b8" style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Phone or Email"
+                    placeholderTextColor="#94a3b8"
+                    autoCapitalize="none"
+                    value={email}
+                    onChangeText={setEmail}
+                  />
+                  <TouchableOpacity
+                    onPress={handleSendLoginOtp}
+                    disabled={loginOtpSending || loginOtpTimer > 0}
+                    style={{
+                      backgroundColor: loginOtpTimer > 0 ? '#94a3b8' : '#e11d48',
+                      borderRadius: 14,
+                      paddingHorizontal: 12,
+                      paddingVertical: 8,
+                    }}
+                  >
+                    {loginOtpSending ? (
+                      <ActivityIndicator size="small" color="#ffffff" />
+                    ) : (
+                      <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>
+                        {loginOtpTimer > 0 ? `${loginOtpTimer}s` : 'Send OTP'}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+
+                <View style={styles.inputBox}>
+                  <KeyRound size={20} color="#94a3b8" style={styles.inputIcon} />
+                  <TextInput
+                    style={[styles.input, { letterSpacing: 2 }]}
+                    placeholder="6-Digit Login OTP"
+                    placeholderTextColor="#94a3b8"
+                    keyboardType="numeric"
+                    maxLength={6}
+                    value={loginOtp}
+                    onChangeText={setLoginOtp}
+                  />
+                </View>
+              </>
+            ) : (
+              <>
+                <View style={styles.inputBox}>
+                  <Mail size={20} color="#94a3b8" style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder={authMode === 'login' ? 'Email or Phone Number' : 'Email Address'}
+                    placeholderTextColor="#94a3b8"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    value={email}
+                    onChangeText={setEmail}
+                  />
+                </View>
+
+                <View style={styles.inputBox}>
+                  <Lock size={20} color="#94a3b8" style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Password"
+                    placeholderTextColor="#94a3b8"
+                    secureTextEntry={!showPassword}
+                    value={password}
+                    onChangeText={setPassword}
+                  />
+                  <TouchableOpacity
+                    onPress={() => setShowPassword(!showPassword)}
+                    style={styles.eyeBtn}
+                    activeOpacity={0.7}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={20} color="#94a3b8" />
+                    ) : (
+                      <Eye size={20} color="#94a3b8" />
+                    )}
+                  </TouchableOpacity>
+                </View>
+
+                {authMode === 'signup' && (
+                  <View style={styles.inputBox}>
+                    <Lock size={20} color="#94a3b8" style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Confirm Password"
+                      placeholderTextColor="#94a3b8"
+                      secureTextEntry={!showConfirmPassword}
+                      value={confirmPassword}
+                      onChangeText={setConfirmPassword}
+                    />
+                    <TouchableOpacity
+                      onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                      style={styles.eyeBtn}
+                      activeOpacity={0.7}
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff size={20} color="#94a3b8" />
+                      ) : (
+                        <Eye size={20} color="#94a3b8" />
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </>
             )}
           </View>
 
@@ -651,7 +882,9 @@ export default function AuthScreen() {
             ) : (
               <View style={styles.btnContent}>
                 <Text style={styles.submitBtnText}>
-                  {authMode === 'login' ? 'Log In to Account' : 'Create Account'}
+                  {authMode === 'login'
+                    ? (loginMethod === 'otp' ? 'Verify OTP & Log In' : 'Log In to Account')
+                    : 'Create Account'}
                 </Text>
                 <ArrowRight size={20} color="#ffffff" />
               </View>
@@ -779,26 +1012,36 @@ export default function AuthScreen() {
 
               <View>
                 <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 6 }}>New Password</Text>
-                <TextInput
-                  style={{ backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#0f172a' }}
-                  placeholder="At least 6 characters"
-                  placeholderTextColor="#94a3b8"
-                  secureTextEntry
-                  value={resetNewPw}
-                  onChangeText={setResetNewPw}
-                />
+                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 12, paddingHorizontal: 14 }}>
+                  <TextInput
+                    style={{ flex: 1, paddingVertical: 10, fontSize: 14, color: '#0f172a' }}
+                    placeholder="At least 6 characters"
+                    placeholderTextColor="#94a3b8"
+                    secureTextEntry={!showResetNewPw}
+                    value={resetNewPw}
+                    onChangeText={setResetNewPw}
+                  />
+                  <TouchableOpacity onPress={() => setShowResetNewPw(!showResetNewPw)} style={{ padding: 4 }}>
+                    {showResetNewPw ? <EyeOff size={18} color="#94a3b8" /> : <Eye size={18} color="#94a3b8" />}
+                  </TouchableOpacity>
+                </View>
               </View>
 
               <View>
                 <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155', marginBottom: 6 }}>Confirm New Password</Text>
-                <TextInput
-                  style={{ backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#0f172a' }}
-                  placeholder="Repeat new password"
-                  placeholderTextColor="#94a3b8"
-                  secureTextEntry
-                  value={resetConfirmPw}
-                  onChangeText={setResetConfirmPw}
-                />
+                <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 12, paddingHorizontal: 14 }}>
+                  <TextInput
+                    style={{ flex: 1, paddingVertical: 10, fontSize: 14, color: '#0f172a' }}
+                    placeholder="Repeat new password"
+                    placeholderTextColor="#94a3b8"
+                    secureTextEntry={!showResetConfirmPw}
+                    value={resetConfirmPw}
+                    onChangeText={setResetConfirmPw}
+                  />
+                  <TouchableOpacity onPress={() => setShowResetConfirmPw(!showResetConfirmPw)} style={{ padding: 4 }}>
+                    {showResetConfirmPw ? <EyeOff size={18} color="#94a3b8" /> : <Eye size={18} color="#94a3b8" />}
+                  </TouchableOpacity>
+                </View>
               </View>
 
               <TouchableOpacity
