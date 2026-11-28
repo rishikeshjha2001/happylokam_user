@@ -749,17 +749,30 @@ export default function ItemDetailScreen() {
     isVenue &&
     (effectiveVenueMode === 'FULL_VENUE' || (effectiveVenueMode === 'BOTH' && selectedVenueOption === 'FULL_VENUE'));
 
-  const totalPlatesCount = isVenueFullOnly ? 0 : (vegPlatesCount + nonVegPlatesCount);
+  const effectiveVegPlates = !customPlatesEnabled
+    ? (hasConfiguredVeg && hasConfiguredNonVeg
+        ? Math.round(guestCount * 0.6)
+        : (hasConfiguredVeg ? guestCount : 0))
+    : vegPlatesCount;
+
+  const effectiveNonVegPlates = !customPlatesEnabled
+    ? (hasConfiguredVeg && hasConfiguredNonVeg
+        ? (guestCount - Math.round(guestCount * 0.6))
+        : (hasConfiguredNonVeg ? guestCount : 0))
+    : nonVegPlatesCount;
+
+  const totalPlatesCount = isVenueFullOnly ? 0 : (effectiveVegPlates + effectiveNonVegPlates);
   const effectiveHallRate = isVenue && !isVenueFullOnly && hallIncludedWithPlates ? 0 : hallRate;
   const hallSubtotal = effectiveHallRate * bookingDays;
-  const vegPlatesSubtotal = isVenueFullOnly ? 0 : vegPlateRate * vegPlatesCount;
-  const nonVegPlatesSubtotal = isVenueFullOnly ? 0 : nonVegPlateRate * nonVegPlatesCount;
-  const platesSubtotal = (!isVenueFullOnly && (hasPerPlate || isCatering)) ? (vegPlatesSubtotal + nonVegPlatesSubtotal) : 0;
-  const guestSubtotal = hasPerGuest ? guestRate * guestCount : 0;
+  const vegPlatesSubtotal = isVenueFullOnly ? 0 : vegPlateRate * effectiveVegPlates;
+  const nonVegPlatesSubtotal = isVenueFullOnly ? 0 : nonVegPlateRate * effectiveNonVegPlates;
+  const platesPerDaySubtotal = (!isVenueFullOnly && (hasPerPlate || isCatering)) ? (vegPlatesSubtotal + nonVegPlatesSubtotal) : 0;
+  const platesSubtotal = platesPerDaySubtotal * bookingDays;
+  const guestSubtotal = hasPerGuest ? (guestRate * guestCount * bookingDays) : 0;
 
   let calculatedBase = 0;
   if (selectedPackage) {
-    calculatedBase = Number(selectedPackage.price) + addOnsSubtotal;
+    calculatedBase = (Number(selectedPackage.price) * bookingDays) + addOnsSubtotal;
   } else if (isTicket) {
     calculatedBase = basePriceNum;
   } else if (isVenue) {
@@ -773,9 +786,9 @@ export default function ItemDetailScreen() {
   } else if (isDecor) {
     calculatedBase = basePriceNum * bookingDays + decorUpgradeSubtotal + addOnsSubtotal;
   } else if (isMakeup) {
-    calculatedBase = (basePriceNum + airbrushUpgradeFee) + makeupFamilySubtotal + addOnsSubtotal;
+    calculatedBase = ((basePriceNum + airbrushUpgradeFee) * bookingDays) + makeupFamilySubtotal + addOnsSubtotal;
   } else if (isPandit) {
-    calculatedBase = basePriceNum + hawanKitFee + addOnsSubtotal;
+    calculatedBase = (basePriceNum * bookingDays) + hawanKitFee + addOnsSubtotal;
   } else {
     calculatedBase = (hasPerPlate || hasPerGuest || hasBaseHall)
       ? hallSubtotal + platesSubtotal + guestSubtotal + addOnsSubtotal
@@ -804,6 +817,47 @@ export default function ItemDetailScreen() {
   const advanceTokenAmount = isEligibleForToken ? Math.max(500, Math.round(finalPayable * 0.20)) : finalPayable;
   const balanceDueAtEvent = Math.max(0, finalPayable - advanceTokenAmount);
   const payableNow = (paymentMode === 'TOKEN' && isEligibleForToken) ? advanceTokenAmount : finalPayable;
+
+  const handleUpdateGuestCount = (newCount: number) => {
+    const bounded = Math.max(minGuestsAllowed, Math.min(maxGuestsAllowed, newCount));
+    setGuestCount(bounded);
+    setPlatesCount(bounded);
+    if (!customPlatesEnabled) {
+      if (hasConfiguredVeg && hasConfiguredNonVeg) {
+        const v = Math.round(bounded * 0.6);
+        setVegPlatesCount(v);
+        setNonVegPlatesCount(bounded - v);
+      } else if (hasConfiguredVeg) {
+        setVegPlatesCount(bounded);
+        setNonVegPlatesCount(0);
+      } else if (hasConfiguredNonVeg) {
+        setVegPlatesCount(0);
+        setNonVegPlatesCount(bounded);
+      }
+    }
+  };
+
+  const handleUpdateVegPlates = (val: number) => {
+    const v = Math.max(0, val);
+    setVegPlatesCount(v);
+    setCustomPlatesEnabled(true);
+    const combined = v + effectiveNonVegPlates;
+    if (combined > 0) {
+      setGuestCount(combined);
+      setPlatesCount(combined);
+    }
+  };
+
+  const handleUpdateNonVegPlates = (val: number) => {
+    const nv = Math.max(0, val);
+    setNonVegPlatesCount(nv);
+    setCustomPlatesEnabled(true);
+    const combined = effectiveVegPlates + nv;
+    if (combined > 0) {
+      setGuestCount(combined);
+      setPlatesCount(combined);
+    }
+  };
 
   const resolvePhotoUri = (img?: string | null): string => {
     if (!img || typeof img !== 'string') return '';
@@ -961,19 +1015,19 @@ export default function ItemDetailScreen() {
         dynamicNotes = `Venue: ${selectedCelebration} (${numDays} Day${numDays > 1 ? 's' : ''} • Full Venue Space Booking • ${guestCount} Guests${addonsNote})`;
       } else if (isVenue) {
         const platesInfo = (hasConfiguredVeg && hasConfiguredNonVeg)
-          ? ` • ${vegPlatesCount} Veg + ${nonVegPlatesCount} Non-Veg Plates`
-          : (hasConfiguredVeg && vegPlatesCount > 0)
-            ? ` • ${vegPlatesCount} Veg Plates`
-            : (hasConfiguredNonVeg && nonVegPlatesCount > 0)
-              ? ` • ${nonVegPlatesCount} Non-Veg Plates`
+          ? ` • ${effectiveVegPlates} Veg + ${effectiveNonVegPlates} Non-Veg Plates`
+          : (hasConfiguredVeg && effectiveVegPlates > 0)
+            ? ` • ${effectiveVegPlates} Veg Plates`
+            : (hasConfiguredNonVeg && effectiveNonVegPlates > 0)
+              ? ` • ${effectiveNonVegPlates} Non-Veg Plates`
               : '';
         dynamicNotes = `Venue: ${selectedCelebration} (${numDays} Day${numDays > 1 ? 's' : ''} • ${guestCount} Guests${platesInfo}${addonsNote})`;
       } else if (isCatering) {
         const platesInfo = (hasConfiguredVeg && hasConfiguredNonVeg)
-          ? `${vegPlatesCount} Veg + ${nonVegPlatesCount} Non-Veg Plates (Total: ${totalPlatesCount} Dining Plates)`
+          ? `${effectiveVegPlates} Veg + ${effectiveNonVegPlates} Non-Veg Plates (Total: ${totalPlatesCount} Dining Plates)`
           : hasConfiguredVeg
-            ? `${vegPlatesCount} Pure Veg Plates`
-            : `${nonVegPlatesCount} Non-Veg Plates`;
+            ? `${effectiveVegPlates} Pure Veg Plates`
+            : `${effectiveNonVegPlates} Non-Veg Plates`;
         dynamicNotes = `Catering: ${platesInfo}${addonsNote}`;
       } else if (isPhoto) {
         dynamicNotes = `Photography & Cinema: ${numDays} Day Coverage${addonsNote}`;
@@ -1002,8 +1056,8 @@ export default function ItemDetailScreen() {
         guestCount: numGuests,
         bookingOption: isVenue ? (isVenueFullOnly ? 'FULL_VENUE' : 'PER_PLATE') : undefined,
         platesCount: numPlates,
-        vegPlatesCount: (!isVenueFullOnly && hasPerPlate) ? vegPlatesCount : 0,
-        nonVegPlatesCount: (!isVenueFullOnly && hasPerPlate) ? nonVegPlatesCount : 0,
+        vegPlatesCount: (!isVenueFullOnly && hasPerPlate) ? effectiveVegPlates : 0,
+        nonVegPlatesCount: (!isVenueFullOnly && hasPerPlate) ? effectiveNonVegPlates : 0,
         pricePerPlateVeg: vegPlateRate,
         pricePerPlateNonVeg: nonVegPlateRate,
         bookingDays: numDays,
@@ -1690,7 +1744,7 @@ export default function ItemDetailScreen() {
                       <View style={styles.guestCounterRow}>
                         <TouchableOpacity
                           style={styles.counterBtn}
-                          onPress={() => setGuestCount(Math.max(minGuestsAllowed, guestCount - 25))}
+                          onPress={() => handleUpdateGuestCount(Math.max(minGuestsAllowed, guestCount - 25))}
                         >
                           <Minus size={16} color="#0f172a" />
                         </TouchableOpacity>
@@ -1700,12 +1754,12 @@ export default function ItemDetailScreen() {
                           value={String(guestCount)}
                           onChangeText={(val) => {
                             const parsed = parseInt(val.replace(/\D/g, ''), 10);
-                            if (!isNaN(parsed)) setGuestCount(Math.min(maxGuestsAllowed, Math.max(1, parsed)));
+                            if (!isNaN(parsed)) handleUpdateGuestCount(Math.min(maxGuestsAllowed, Math.max(1, parsed)));
                           }}
                         />
                         <TouchableOpacity
                           style={styles.counterBtn}
-                          onPress={() => setGuestCount(Math.min(maxGuestsAllowed, guestCount + 25))}
+                          onPress={() => handleUpdateGuestCount(Math.min(maxGuestsAllowed, guestCount + 25))}
                         >
                           <Plus size={16} color="#0f172a" />
                         </TouchableOpacity>
@@ -1720,7 +1774,7 @@ export default function ItemDetailScreen() {
                           <TouchableOpacity
                             key={count}
                             style={[styles.quickChip, guestCount === count && styles.quickChipActive]}
-                            onPress={() => setGuestCount(count)}
+                            onPress={() => handleUpdateGuestCount(count)}
                           >
                             <Text style={[styles.quickChipText, guestCount === count && styles.quickChipTextActive]}>
                               {count} Guests
@@ -1899,28 +1953,28 @@ export default function ItemDetailScreen() {
                           <View style={{ flex: 1 }}>
                             <Text style={[styles.guestPickerLabel, { color: '#047857' }]}>🟢 Pure Veg Plates</Text>
                             <Text style={styles.guestPickerSub}>
-                              Rate: ₹{vegPlateRate} × {vegPlatesCount} = ₹{(vegPlateRate * vegPlatesCount).toLocaleString('en-IN')}
+                              Rate: ₹{vegPlateRate} × {effectiveVegPlates} = ₹{(vegPlateRate * effectiveVegPlates).toLocaleString('en-IN')}
                             </Text>
                           </View>
                           <View style={styles.guestCounterRow}>
                             <TouchableOpacity
                               style={styles.counterBtn}
-                              onPress={() => setVegPlatesCount(Math.max(0, vegPlatesCount - 25))}
+                              onPress={() => handleUpdateVegPlates(effectiveVegPlates - 25)}
                             >
                               <Minus size={16} color="#0f172a" />
                             </TouchableOpacity>
                             <TextInput
                               style={styles.guestInput}
                               keyboardType="numeric"
-                              value={String(vegPlatesCount)}
+                              value={String(effectiveVegPlates)}
                               onChangeText={(val) => {
                                 const parsed = parseInt(val.replace(/\D/g, ''), 10);
-                                setVegPlatesCount(isNaN(parsed) ? 0 : parsed);
+                                handleUpdateVegPlates(isNaN(parsed) ? 0 : parsed);
                               }}
                             />
                             <TouchableOpacity
                               style={styles.counterBtn}
-                              onPress={() => setVegPlatesCount(vegPlatesCount + 25)}
+                              onPress={() => handleUpdateVegPlates(effectiveVegPlates + 25)}
                             >
                               <Plus size={16} color="#0f172a" />
                             </TouchableOpacity>
@@ -1933,28 +1987,28 @@ export default function ItemDetailScreen() {
                           <View style={{ flex: 1 }}>
                             <Text style={[styles.guestPickerLabel, { color: '#b91c1c' }]}>🔴 Non-Veg Plates</Text>
                             <Text style={styles.guestPickerSub}>
-                              Rate: ₹{nonVegPlateRate} × {nonVegPlatesCount} = ₹{(nonVegPlateRate * nonVegPlatesCount).toLocaleString('en-IN')}
+                              Rate: ₹{nonVegPlateRate} × {effectiveNonVegPlates} = ₹{(nonVegPlateRate * effectiveNonVegPlates).toLocaleString('en-IN')}
                             </Text>
                           </View>
                           <View style={styles.guestCounterRow}>
                             <TouchableOpacity
                               style={styles.counterBtn}
-                              onPress={() => setNonVegPlatesCount(Math.max(0, nonVegPlatesCount - 25))}
+                              onPress={() => handleUpdateNonVegPlates(effectiveNonVegPlates - 25)}
                             >
                               <Minus size={16} color="#0f172a" />
                             </TouchableOpacity>
                             <TextInput
                               style={styles.guestInput}
                               keyboardType="numeric"
-                              value={String(nonVegPlatesCount)}
+                              value={String(effectiveNonVegPlates)}
                               onChangeText={(val) => {
                                 const parsed = parseInt(val.replace(/\D/g, ''), 10);
-                                setNonVegPlatesCount(isNaN(parsed) ? 0 : parsed);
+                                handleUpdateNonVegPlates(isNaN(parsed) ? 0 : parsed);
                               }}
                             />
                             <TouchableOpacity
                               style={styles.counterBtn}
-                              onPress={() => setNonVegPlatesCount(nonVegPlatesCount + 25)}
+                              onPress={() => handleUpdateNonVegPlates(effectiveNonVegPlates + 25)}
                             >
                               <Plus size={16} color="#0f172a" />
                             </TouchableOpacity>
@@ -1965,11 +2019,11 @@ export default function ItemDetailScreen() {
                       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc', padding: 10, borderRadius: 8, marginTop: 8, borderWidth: 1, borderColor: '#e2e8f0' }}>
                         <Text style={{ fontSize: 12, fontWeight: '700', color: '#334155' }}>
                           {hasConfiguredVeg && hasConfiguredNonVeg ? (
-                            <>Total Plates: <Text style={{ color: '#0f172a', fontWeight: '900' }}>{totalPlatesCount}</Text> ({vegPlatesCount} Veg + {nonVegPlatesCount} Non-Veg)</>
+                            <>Total Plates: <Text style={{ color: '#0f172a', fontWeight: '900' }}>{totalPlatesCount}</Text> ({effectiveVegPlates} Veg + {effectiveNonVegPlates} Non-Veg)</>
                           ) : hasConfiguredVeg ? (
-                            <>Total Veg Plates: <Text style={{ color: '#0f172a', fontWeight: '900' }}>{vegPlatesCount}</Text></>
+                            <>Total Veg Plates: <Text style={{ color: '#0f172a', fontWeight: '900' }}>{effectiveVegPlates}</Text></>
                           ) : (
-                            <>Total Non-Veg Plates: <Text style={{ color: '#0f172a', fontWeight: '900' }}>{nonVegPlatesCount}</Text></>
+                            <>Total Non-Veg Plates: <Text style={{ color: '#0f172a', fontWeight: '900' }}>{effectiveNonVegPlates}</Text></>
                           )}
                         </Text>
                         <Text style={{ fontSize: 13, fontWeight: '800', color: '#e11d48' }}>
@@ -1999,28 +2053,28 @@ export default function ItemDetailScreen() {
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.guestPickerLabel, { color: '#047857' }]}>🟢 Pure Veg Plates</Text>
                         <Text style={styles.guestPickerSub}>
-                          ₹{vegPlateRate}/plate × {vegPlatesCount} = ₹{(vegPlateRate * vegPlatesCount).toLocaleString('en-IN')}
+                          ₹{vegPlateRate}/plate × {effectiveVegPlates} = ₹{(vegPlateRate * effectiveVegPlates).toLocaleString('en-IN')}
                         </Text>
                       </View>
                       <View style={styles.guestCounterRow}>
                         <TouchableOpacity
                           style={styles.counterBtn}
-                          onPress={() => setVegPlatesCount(Math.max(0, vegPlatesCount - 25))}
+                          onPress={() => handleUpdateVegPlates(effectiveVegPlates - 25)}
                         >
                           <Minus size={16} color="#0f172a" />
                         </TouchableOpacity>
                         <TextInput
                           style={styles.guestInput}
                           keyboardType="numeric"
-                          value={String(vegPlatesCount)}
+                          value={String(effectiveVegPlates)}
                           onChangeText={(val) => {
                             const parsed = parseInt(val.replace(/\D/g, ''), 10);
-                            setVegPlatesCount(isNaN(parsed) ? 0 : parsed);
+                            handleUpdateVegPlates(isNaN(parsed) ? 0 : parsed);
                           }}
                         />
                         <TouchableOpacity
                           style={styles.counterBtn}
-                          onPress={() => setVegPlatesCount(vegPlatesCount + 25)}
+                          onPress={() => handleUpdateVegPlates(effectiveVegPlates + 25)}
                         >
                           <Plus size={16} color="#0f172a" />
                         </TouchableOpacity>
@@ -2033,28 +2087,28 @@ export default function ItemDetailScreen() {
                       <View style={{ flex: 1 }}>
                         <Text style={[styles.guestPickerLabel, { color: '#b91c1c' }]}>🔴 Non-Veg Plates</Text>
                         <Text style={styles.guestPickerSub}>
-                          ₹{nonVegPlateRate}/plate × {nonVegPlatesCount} = ₹{(nonVegPlateRate * nonVegPlatesCount).toLocaleString('en-IN')}
+                          ₹{nonVegPlateRate}/plate × {effectiveNonVegPlates} = ₹{(nonVegPlateRate * effectiveNonVegPlates).toLocaleString('en-IN')}
                         </Text>
                       </View>
                       <View style={styles.guestCounterRow}>
                         <TouchableOpacity
                           style={styles.counterBtn}
-                          onPress={() => setNonVegPlatesCount(Math.max(0, nonVegPlatesCount - 25))}
+                          onPress={() => handleUpdateNonVegPlates(effectiveNonVegPlates - 25)}
                         >
                           <Minus size={16} color="#0f172a" />
                         </TouchableOpacity>
                         <TextInput
                           style={styles.guestInput}
                           keyboardType="numeric"
-                          value={String(nonVegPlatesCount)}
+                          value={String(effectiveNonVegPlates)}
                           onChangeText={(val) => {
                             const parsed = parseInt(val.replace(/\D/g, ''), 10);
-                            setNonVegPlatesCount(isNaN(parsed) ? 0 : parsed);
+                            handleUpdateNonVegPlates(isNaN(parsed) ? 0 : parsed);
                           }}
                         />
                         <TouchableOpacity
                           style={styles.counterBtn}
-                          onPress={() => setNonVegPlatesCount(nonVegPlatesCount + 25)}
+                          onPress={() => handleUpdateNonVegPlates(effectiveNonVegPlates + 25)}
                         >
                           <Plus size={16} color="#0f172a" />
                         </TouchableOpacity>
@@ -3287,10 +3341,10 @@ export default function ItemDetailScreen() {
             {selectedPackage ? (
               <View style={styles.breakdownRow}>
                 <Text style={[styles.breakdownLabel, { color: '#e11d48', fontWeight: '700' }]}>
-                  🎁 Curated Package: {selectedPackage.name}{selectedPackage.guests ? ` (up to ${selectedPackage.guests} guests)` : ''}
+                  🎁 Curated Package: {selectedPackage.name}{selectedPackage.guests ? ` (up to ${selectedPackage.guests} guests)` : ''}{bookingDays > 1 ? ` × ${bookingDays} Days` : ''}
                 </Text>
                 <Text style={[styles.breakdownVal, { color: '#e11d48', fontWeight: '800' }]}>
-                  ₹{Number(selectedPackage.price).toLocaleString('en-IN')}
+                  ₹{(Number(selectedPackage.price) * bookingDays).toLocaleString('en-IN')}
                 </Text>
               </View>
             ) : (
@@ -3311,16 +3365,20 @@ export default function ItemDetailScreen() {
 
                 {!isVenueFullOnly && hasPerPlate && (
                   <>
-                    {hasConfiguredVeg && vegPlatesCount > 0 && (
+                    {hasConfiguredVeg && effectiveVegPlates > 0 && (
                       <View style={styles.breakdownRow}>
-                        <Text style={[styles.breakdownLabel, { color: '#15803d' }]}>🟢 Pure Veg Catering ({vegPlatesCount} × ₹{vegPlateRate})</Text>
-                        <Text style={styles.breakdownVal}>₹{vegPlatesSubtotal.toLocaleString('en-IN')}</Text>
+                        <Text style={[styles.breakdownLabel, { color: '#15803d' }]}>
+                          🟢 Pure Veg Catering ({effectiveVegPlates} × ₹{vegPlateRate}{bookingDays > 1 ? ` × ${bookingDays} Days` : ''})
+                        </Text>
+                        <Text style={styles.breakdownVal}>₹{(vegPlateRate * effectiveVegPlates * bookingDays).toLocaleString('en-IN')}</Text>
                       </View>
                     )}
-                    {hasConfiguredNonVeg && nonVegPlatesCount > 0 && (
+                    {hasConfiguredNonVeg && effectiveNonVegPlates > 0 && (
                       <View style={styles.breakdownRow}>
-                        <Text style={[styles.breakdownLabel, { color: '#b91c1c' }]}>🔴 Non-Veg Catering ({nonVegPlatesCount} × ₹{nonVegPlateRate})</Text>
-                        <Text style={styles.breakdownVal}>₹{nonVegPlatesSubtotal.toLocaleString('en-IN')}</Text>
+                        <Text style={[styles.breakdownLabel, { color: '#b91c1c' }]}>
+                          🔴 Non-Veg Catering ({effectiveNonVegPlates} × ₹{nonVegPlateRate}{bookingDays > 1 ? ` × ${bookingDays} Days` : ''})
+                        </Text>
+                        <Text style={styles.breakdownVal}>₹{(nonVegPlateRate * effectiveNonVegPlates * bookingDays).toLocaleString('en-IN')}</Text>
                       </View>
                     )}
                   </>
@@ -3328,7 +3386,9 @@ export default function ItemDetailScreen() {
 
                 {hasPerGuest && (
                   <View style={styles.breakdownRow}>
-                    <Text style={styles.breakdownLabel}>Guest Attendance ({guestCount} × ₹{guestRate})</Text>
+                    <Text style={styles.breakdownLabel}>
+                      Guest Attendance ({guestCount} × ₹{guestRate}{bookingDays > 1 ? ` × ${bookingDays} Days` : ''})
+                    </Text>
                     <Text style={styles.breakdownVal}>₹{guestSubtotal.toLocaleString('en-IN')}</Text>
                   </View>
                 )}
