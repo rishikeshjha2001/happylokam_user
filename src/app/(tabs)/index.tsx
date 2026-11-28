@@ -86,32 +86,31 @@ import {
 
 const { width } = Dimensions.get('window');
 
-const getHeroImageSource = (img: any) => {
-  if (!img) return require('../../../assets/hero_birthday_throne.jpg');
-  if (typeof img === 'number') return img;
-  if (typeof img === 'string') {
-    const lower = img.toLowerCase();
-    if (lower.includes('birthday') || lower.includes('throne') || lower.includes('fiesta')) {
-      return require('../../../assets/hero_birthday_throne.jpg');
-    }
-    if (lower.includes('ring') || lower.includes('lakeside') || lower.includes('palace') || lower.includes('engagement')) {
-      return require('../../../assets/hero_wedding_rings.jpg');
-    }
-    if (lower.includes('corporate') || lower.includes('secret') || lower.includes('buffet') || lower.includes('summit') || lower.includes('galas')) {
-      return require('../../../assets/hero_corporate_events.jpg');
-    }
-    if (lower.includes('vedic') || lower.includes('havan') || lower.includes('mandap') || lower.includes('vivah')) {
-      return require('../../../assets/hero_vedic_vivah.jpg');
-    }
-    if (img.startsWith('http://') || img.startsWith('https://')) {
-      return { uri: img };
-    }
-  }
-  return require('../../../assets/hero_birthday_throne.jpg');
+const CELEBRATION_ADVANCED_PHOTOS: Record<string, any> = {
+  WEDDING: { uri: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80' },
+  BIRTHDAY: { uri: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=800&q=80' },
+  CORPORATE: { uri: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80' },
+  HALDI_SANGEET: { uri: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=800&q=80' },
+  ANNIVERSARY: { uri: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=800&q=80' },
+  RESTAURANT: { uri: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80' },
+  CATERING: { uri: 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=800&q=80' },
+  VENUE: { uri: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80' },
+  BACHELOR_PARTY: { uri: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=800&q=80' },
+  KITTY_PARTY: { uri: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80' },
+  POOL_PARTY: { uri: 'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80' },
+  FESTIVE_PUJA: { uri: 'https://images.unsplash.com/photo-1609234656388-0ff363383899?auto=format&fit=crop&w=800&q=80' },
+  BABY_SHOWER: { uri: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=800&q=80' },
+  REUNION: { uri: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=800&q=80' },
 };
 
 const getCelebrationImageSource = (celeb: any) => {
-  switch (celeb.id) {
+  if (celeb?.image && typeof celeb.image === 'string' && (celeb.image.startsWith('http://') || celeb.image.startsWith('https://'))) {
+    return { uri: celeb.image };
+  }
+  if (celeb?.id && CELEBRATION_ADVANCED_PHOTOS[celeb.id]) {
+    return CELEBRATION_ADVANCED_PHOTOS[celeb.id];
+  }
+  switch (celeb?.id) {
     case 'WEDDING':
       return require('../../../assets/wedding_1.jpg');
     case 'BIRTHDAY':
@@ -131,12 +130,218 @@ const getCelebrationImageSource = (celeb: any) => {
     case 'VENUE':
       return require('../../../assets/wedding_hero.jpg');
     default:
-      if (celeb.image && (celeb.image.startsWith('http://') || celeb.image.startsWith('https://'))) {
-        return { uri: celeb.image };
-      }
       return require('../../../assets/wedding_1.jpg');
   }
 };
+
+const PREMIUM_VENUES_DEFAULT = [
+  {
+    id: 'venue-grand-1',
+    title: 'Raj Mahal Luxury Palace & Grand Lawn',
+    name: 'Raj Mahal Luxury Palace & Grand Lawn',
+    location: 'Naya Tola, Kumhrar, Patna',
+    price: '₹1,80,000',
+    rating: 4.9,
+    reviews: 180,
+    image: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80',
+    type: 'Palace Resort',
+    category: 'VENUE',
+    capacity: 1200,
+    minGuests: 200,
+    maxGuests: 1500,
+    tags: ['Central AC', 'Crystal Chandeliers', '200 Valet Parking'],
+    description: 'Bespoke royal palace banquet featuring a 40,000 sq.ft lawn, crystal ballroom, 12 luxury bride & groom suites, and 24/7 power backup.',
+  },
+  {
+    id: 'venue-grand-2',
+    title: 'The Oberoi Heritage Lake Lawn & Resort',
+    name: 'The Oberoi Heritage Lake Lawn & Resort',
+    location: 'Boring Road, Patna & Jaipur',
+    price: '₹2,50,000',
+    rating: 5.0,
+    reviews: 210,
+    image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+    type: 'Lakeside Lawn',
+    category: 'VENUE',
+    capacity: 2000,
+    minGuests: 300,
+    maxGuests: 2500,
+    tags: ['Lakeside Vistas', 'Heritage Architecture', 'Helipad Access'],
+    description: 'Grand open-air lakeside destination with royal arches, sprawling manicured gardens, sunset stage, and VIP hospitality lounge.',
+  },
+  {
+    id: 'venue-grand-3',
+    title: 'Kings Convention Centre & Pillarless Banquet',
+    name: 'Kings Convention Centre & Pillarless Banquet',
+    location: 'Baily Road, Patna & Hyderabad',
+    price: '₹1,25,000',
+    rating: 4.8,
+    reviews: 130,
+    image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80',
+    type: 'Banquet Hall',
+    category: 'VENUE',
+    capacity: 800,
+    minGuests: 100,
+    maxGuests: 1000,
+    tags: ['Acoustic Sound', 'Intelligent Lighting', 'Full Air Conditioned'],
+    description: 'Ultra-modern pillarless banquet hall with 22-foot high ceilings, motorized stage trussing, professional green rooms, and premium dining hall.',
+  },
+  {
+    id: 'venue-grand-4',
+    title: 'Grand Imperial Ballrooms & Royal Garden',
+    name: 'Grand Imperial Ballrooms & Royal Garden',
+    location: 'Kankarbagh, Patna & Delhi NCR',
+    price: '₹95,000',
+    rating: 4.9,
+    reviews: 115,
+    image: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80',
+    type: 'Convention Hall',
+    category: 'VENUE',
+    capacity: 650,
+    minGuests: 80,
+    maxGuests: 750,
+    tags: ['Bridal Suite Included', 'In-House Decor', 'Valet Parking'],
+    description: 'Luxurious celebratory ballroom with Italian marble flooring, bespoke floral entryway, dedicated buffet zone, and comprehensive security.',
+  },
+];
+
+const PREMIUM_CATERING_DEFAULT = [
+  {
+    id: 'cat-feast-1',
+    title: 'Rajputana Shahi Dastarkhwan & Live Counters',
+    name: 'Rajputana Shahi Dastarkhwan & Live Counters',
+    location: 'Patna & Delhi NCR',
+    price: '₹1,200',
+    pricePerPlateVeg: 1200,
+    pricePerGuest: 1200,
+    rating: 4.9,
+    reviews: 84,
+    image: 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=800&q=80',
+    type: 'Catering',
+    category: 'CATERING',
+    minGuests: 100,
+    maxGuests: 1500,
+    capacity: 1500,
+    tags: ['Gourmet Buffet', 'Live Chaat & Tandoor', 'Royal Sweets'],
+    description: 'Lavish multi-course wedding and reception banquet with live wood-fired tandoor, artisanal chaat street, and traditional dessert fountain.',
+  },
+  {
+    id: 'cat-feast-2',
+    title: '100% Pure Veg & Satvik Mahabhoj',
+    name: '100% Pure Veg & Satvik Mahabhoj',
+    location: 'Patna, Varanasi & Jaipur',
+    price: '₹850',
+    pricePerPlateVeg: 850,
+    pricePerGuest: 850,
+    rating: 5.0,
+    reviews: 142,
+    image: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=800&q=80',
+    type: 'Catering',
+    category: 'CATERING',
+    minGuests: 50,
+    maxGuests: 2000,
+    capacity: 2000,
+    tags: ['Pure Desi Ghee', 'No Onion Garlic Option', 'Temple Satvik'],
+    description: 'Traditional satvik culinary feast cooked in 100% pure desi ghee, organic grains, seasonal delicacies, and authentic temple sweets.',
+  },
+  {
+    id: 'cat-feast-3',
+    title: 'Awadhi Nawabi Biryani & Galouti Counter',
+    name: 'Awadhi Nawabi Biryani & Galouti Counter',
+    location: 'Lucknow, Patna & Kolkata',
+    price: '₹1,450',
+    pricePerPlateVeg: 1450,
+    pricePerGuest: 1450,
+    rating: 4.9,
+    reviews: 96,
+    image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80',
+    type: 'Catering',
+    category: 'CATERING',
+    minGuests: 100,
+    maxGuests: 1200,
+    capacity: 1200,
+    tags: ['Dum Biryani', 'Mughlai Dastarkhwan', 'Shahi Tukda'],
+    description: 'Authentic Nawabi celebration dining featuring slow-cooked dum biryani in earthen handis, melt-in-mouth kebabs, and saffron firni.',
+  },
+  {
+    id: 'cat-feast-4',
+    title: 'Global Fusion & Live Dessert Lounge',
+    name: 'Global Fusion & Live Dessert Lounge',
+    location: 'Bengaluru, Mumbai & Delhi',
+    price: '₹1,650',
+    pricePerPlateVeg: 1650,
+    pricePerGuest: 1650,
+    rating: 4.8,
+    reviews: 73,
+    image: 'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?auto=format&fit=crop&w=800&q=80',
+    type: 'Catering',
+    category: 'CATERING',
+    minGuests: 75,
+    maxGuests: 800,
+    capacity: 800,
+    tags: ['Pan-Asian Dim Sum', 'Woodfired Pizza', 'Artisan Bakery'],
+    description: 'Contemporary cocktail & reception experience featuring interactive cooking bars, sushi platters, gourmet pasta wheels, and nitrogen desserts.',
+  },
+];
+
+const PREMIUM_MEHNDI_DEFAULT = [
+  {
+    id: 'mehndi-art-1',
+    title: 'Zoya Khan Celebrity Bridal Henna Studio',
+    name: 'Zoya Khan Celebrity Bridal Henna Studio',
+    location: 'Patna, Mumbai & Delhi NCR',
+    price: '₹8,500',
+    rating: 5.0,
+    reviews: 128,
+    image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80',
+    type: 'Mehndi',
+    category: 'MEHNDI',
+    tags: ['Bridal Portrait', '100% Organic Henna', 'Dark Stain Guarantee'],
+    description: 'Bespoke bridal henna featuring customized couple portraits, elephant processions, and organic chemical-free Rajasthani henna paste.',
+  },
+  {
+    id: 'mehndi-art-2',
+    title: 'Royal Marwari & Traditional Peacock Henna',
+    name: 'Royal Marwari & Traditional Peacock Henna',
+    location: 'Jaipur, Patna & Hyderabad',
+    price: '₹5,500',
+    rating: 4.9,
+    reviews: 95,
+    image: 'https://images.unsplash.com/photo-1595475207225-428b62bda831?auto=format&fit=crop&w=800&q=80',
+    type: 'Mehndi',
+    category: 'MEHNDI',
+    tags: ['Marwari Motifs', 'Elbow-Length Bridal', 'Natural Eucalyptus'],
+    description: 'Intricate classic Marwari and Rajasthani patterns with delicate jaal, Radha-Krishna motifs, and deep mahogany stain guarantee.',
+  },
+  {
+    id: 'mehndi-art-3',
+    title: 'Indo-Arabic & Contemporary Minimalist Henna',
+    name: 'Indo-Arabic & Contemporary Minimalist Henna',
+    location: 'Bengaluru, Pune & Patna',
+    price: '₹3,500',
+    rating: 4.9,
+    reviews: 64,
+    image: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=80',
+    type: 'Mehndi',
+    category: 'MEHNDI',
+    tags: ['Negative Space Art', 'Modern Mandala', 'Quick Application'],
+    description: 'Trendy Indo-Arabic floral vines and geometric negative-space mandalas perfect for bridesmaids, sangeet guests, and stylish brides.',
+  },
+  {
+    id: 'mehndi-art-4',
+    title: 'Grand Sangeet Mehndi Fiesta Package',
+    name: 'Grand Sangeet Mehndi Fiesta Package',
+    location: 'All India Service',
+    price: '₹14,000',
+    rating: 5.0,
+    reviews: 82,
+    image: 'https://images.unsplash.com/photo-1516914943479-89db7d9ae7f2?auto=format&fit=crop&w=800&q=80',
+    type: 'Mehndi',
+    category: 'MEHNDI',
+    tags: ['Bride + 15 Guests', 'Team of 4 Artists', 'Premium Goodie Cones'],
+    description: 'Complete family sangeet henna entourage with 4 expert artists applying continuous henna for the bride and up to 15 family members.',
+  },
+];
 
 const QUICK_CATEGORIES = [
   { id: 'q1', name: 'Weddings', icon: Sparkles, color: '#e11d48', bg: '#ffe4e6', border: '#fecdd3' },
@@ -177,6 +382,40 @@ export default function HomeTab() {
   const [userCoords, setUserCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [homeFilters, setHomeFilters] = useState<FilterState>(DEFAULT_FILTERS);
+
+  // Animated Scroll Value for Center-Enlarged Celebrations Carousel
+  const celebScrollX = useRef(new Animated.Value(0)).current;
+
+  // Curated lists blending database listings with rich defaults
+  const liveVenues = React.useMemo(() => {
+    const fromDb = venues.filter((v: any) => v.category === 'VENUE' || v.type === 'VENUE' || v.category === 'Venues' || (v.title && (v.title.toLowerCase().includes('resort') || v.title.toLowerCase().includes('palace') || v.title.toLowerCase().includes('banquet') || v.title.toLowerCase().includes('lawn'))));
+    if (fromDb.length >= 4) return fromDb;
+    const merged = [...fromDb];
+    PREMIUM_VENUES_DEFAULT.forEach((pv) => {
+      if (!merged.some(m => m.id === pv.id)) merged.push(pv as any);
+    });
+    return merged;
+  }, [venues]);
+
+  const liveCatering = React.useMemo(() => {
+    const fromDb = venues.filter((v: any) => v.category === 'CATERING' || v.type === 'CATERING' || (v.tags && v.tags.some((t: string) => t.toLowerCase().includes('catering') || t.toLowerCase().includes('buffet'))) || (v.title && (v.title.toLowerCase().includes('catering') || v.title.toLowerCase().includes('buffet') || v.title.toLowerCase().includes('feast'))));
+    if (fromDb.length >= 4) return fromDb;
+    const merged = [...fromDb];
+    PREMIUM_CATERING_DEFAULT.forEach((pc) => {
+      if (!merged.some(m => m.id === pc.id)) merged.push(pc as any);
+    });
+    return merged;
+  }, [venues]);
+
+  const liveMehndi = React.useMemo(() => {
+    const fromDb = venues.filter((v: any) => v.category === 'MEHNDI' || v.type === 'MEHNDI' || (v.tags && v.tags.some((t: string) => t.toLowerCase().includes('mehndi') || t.toLowerCase().includes('henna'))) || (v.title && (v.title.toLowerCase().includes('mehndi') || v.title.toLowerCase().includes('henna') || v.title.toLowerCase().includes('mehendi'))));
+    if (fromDb.length >= 4) return fromDb;
+    const merged = [...fromDb];
+    PREMIUM_MEHNDI_DEFAULT.forEach((pm) => {
+      if (!merged.some(m => m.id === pm.id)) merged.push(pm as any);
+    });
+    return merged;
+  }, [venues]);
 
 
   const CITIES_LIST = [
@@ -562,229 +801,90 @@ export default function HomeTab() {
   const contentBottomPadding = 90 + Math.max(insets.bottom, 24);
 
   return (
-    <SwipeTabContainer currentTab="index">
-      <View style={styles.container}>
-        <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+    <View style={styles.container}>
+        <StatusBar barStyle="dark-content" translucent backgroundColor="transparent" />
+
+        {/* ============================================================== */}
+        {/* CLEAN TOP HEADER (HERO REMOVED)                               */}
+        {/* ============================================================== */}
+        <View style={[styles.cleanTopHeader, { paddingTop: Math.max(insets.top + 10, 48) }]}>
+          <TouchableOpacity
+            style={styles.headerIconBtn}
+            onPress={() => setSidebarOpen(true)}
+            activeOpacity={0.8}
+          >
+            <Menu size={22} color="#0f172a" strokeWidth={2.4} />
+          </TouchableOpacity>
+
+          <View style={styles.headerCenterCol}>
+            <View style={styles.brandRow}>
+              <Text style={styles.brandText}>happy<Text style={styles.brandAccent}>lokam</Text></Text>
+              <Sparkles size={14} color="#e11d48" style={{ marginLeft: 3 }} />
+            </View>
+            <TouchableOpacity
+              style={styles.cleanLocationPill}
+              onPress={() => setIsLocationModalOpen(true)}
+              activeOpacity={0.8}
+            >
+              <MapPin size={11} color="#e11d48" />
+              <Text style={styles.cleanLocationText} numberOfLines={1}>
+                {selectedCity}
+              </Text>
+              <ChevronDown size={11} color="#64748b" />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.headerRightActions}>
+            {userProfile && userProfile.name ? (
+              <TouchableOpacity
+                style={styles.cleanUserBtn}
+                onPress={() => router.push('/(tabs)/profile')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.cleanUserAvatar}>
+                  <UserIcon size={12} color="#ffffff" />
+                </View>
+                <Text style={styles.cleanUserText} numberOfLines={1}>
+                  {userProfile.name.split(' ')[0]}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.cleanSignInBtn}
+                onPress={() => router.push('/login')}
+                activeOpacity={0.85}
+              >
+                <LogIn size={13} color="#ffffff" />
+                <Text style={styles.cleanSignInText}>Sign In</Text>
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity
+              style={styles.cleanBellBtn}
+              onPress={() => router.push('/notifications')}
+              activeOpacity={0.8}
+            >
+              <Bell size={19} color="#0f172a" />
+              <View style={styles.bellAlertDot} />
+            </TouchableOpacity>
+          </View>
+        </View>
 
         <ScrollView
+          style={{ flex: 1 }}
           contentContainerStyle={[styles.scrollContent, { paddingBottom: contentBottomPadding }]}
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#e11d48" />}
         >
-          {/* ========================================== */}
-          {/* HERO SLIDER WITH INTEGRATED HEADER         */}
-          {/* ========================================== */}
-          <View
-            style={[styles.heroBanner, { height: heroBannerHeight }]}
-            onStartShouldSetResponder={() => true}
-            onResponderGrant={(e) => {
-              touchStartX.current = e.nativeEvent.pageX;
-            }}
-            onResponderRelease={(e) => {
-              const dx = e.nativeEvent.pageX - touchStartX.current;
-              if (dx < -35) {
-                handleNextSlide();
-              } else if (dx > 35) {
-                handlePrevSlide();
-              }
-            }}
-          >
-            {/* Synchronized Hero Image with Smooth Cinematic Crossfade */}
-            <Animated.Image
-              key={activeHero.id || currentSlide}
-              source={getHeroImageSource(activeHero.image)}
-              style={[styles.heroImage, { opacity: slideOpacity }]}
-              resizeMode="cover"
-            />
-
-            {/* Advanced Multi-Layer Optical Cinema Lens Vignette */}
-            <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              <Svg height="100%" width="100%">
-                <Defs>
-                  {/* 1. Master Elliptical Optical Lens Radial Falloff */}
-                  <RadialGradient id="masterOpticalLens" cx="50%" cy="38%" rx="72%" ry="65%" fx="50%" fy="38%">
-                    <Stop offset="0%" stopColor="#000000" stopOpacity="0" />
-                    <Stop offset="32%" stopColor="#000000" stopOpacity="0" />
-                    <Stop offset="55%" stopColor="#020617" stopOpacity="0.10" />
-                    <Stop offset="72%" stopColor="#020617" stopOpacity="0.32" />
-                    <Stop offset="85%" stopColor="#020617" stopOpacity="0.60" />
-                    <Stop offset="95%" stopColor="#020617" stopOpacity="0.84" />
-                    <Stop offset="100%" stopColor="#020617" stopOpacity="0.94" />
-                  </RadialGradient>
-
-                  {/* 2. Four Optical Corner Vignette Gradients */}
-                  <RadialGradient id="cornerTL" cx="0%" cy="0%" r="60%">
-                    <Stop offset="0%" stopColor="#000000" stopOpacity="0.75" />
-                    <Stop offset="45%" stopColor="#000000" stopOpacity="0.32" />
-                    <Stop offset="80%" stopColor="#000000" stopOpacity="0.06" />
-                    <Stop offset="100%" stopColor="#000000" stopOpacity="0" />
-                  </RadialGradient>
-                  <RadialGradient id="cornerTR" cx="100%" cy="0%" r="60%">
-                    <Stop offset="0%" stopColor="#000000" stopOpacity="0.75" />
-                    <Stop offset="45%" stopColor="#000000" stopOpacity="0.32" />
-                    <Stop offset="80%" stopColor="#000000" stopOpacity="0.06" />
-                    <Stop offset="100%" stopColor="#000000" stopOpacity="0" />
-                  </RadialGradient>
-                  <RadialGradient id="cornerBL" cx="0%" cy="100%" r="65%">
-                    <Stop offset="0%" stopColor="#020617" stopOpacity="0.88" />
-                    <Stop offset="45%" stopColor="#020617" stopOpacity="0.45" />
-                    <Stop offset="80%" stopColor="#020617" stopOpacity="0.10" />
-                    <Stop offset="100%" stopColor="#020617" stopOpacity="0" />
-                  </RadialGradient>
-                  <RadialGradient id="cornerBR" cx="100%" cy="100%" r="65%">
-                    <Stop offset="0%" stopColor="#020617" stopOpacity="0.88" />
-                    <Stop offset="45%" stopColor="#020617" stopOpacity="0.45" />
-                    <Stop offset="80%" stopColor="#020617" stopOpacity="0.10" />
-                    <Stop offset="100%" stopColor="#020617" stopOpacity="0" />
-                  </RadialGradient>
-
-                  {/* 3. Top Scrim for Status Bar & Header Navigation Clarity */}
-                  <SvgGradient id="topNavScrim" x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0%" stopColor="#000000" stopOpacity="0.72" />
-                    <Stop offset="35%" stopColor="#000000" stopOpacity="0.35" />
-                    <Stop offset="70%" stopColor="#000000" stopOpacity="0.08" />
-                    <Stop offset="100%" stopColor="#000000" stopOpacity="0" />
-                  </SvgGradient>
-
-                  {/* 4. Organic Cinema Bottom Scrim for Title & Badge Readability */}
-                  <SvgGradient id="bottomCinemaScrim" x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0%" stopColor="#0f172a" stopOpacity="0" />
-                    <Stop offset="25%" stopColor="#0f172a" stopOpacity="0.15" />
-                    <Stop offset="50%" stopColor="#0f172a" stopOpacity="0.45" />
-                    <Stop offset="75%" stopColor="#0f172a" stopOpacity="0.78" />
-                    <Stop offset="90%" stopColor="#0f172a" stopOpacity="0.92" />
-                    <Stop offset="100%" stopColor="#0f172a" stopOpacity="0.98" />
-                  </SvgGradient>
-                </Defs>
-
-                {/* Layer 1: Master Elliptical Optical Lens Radial Vignette */}
-                <Rect x="0" y="0" width="100%" height="100%" fill="url(#masterOpticalLens)" />
-
-                {/* Layer 2: Four-Corner Lens Falloff Shadows */}
-                <Rect x="0" y="0" width="55%" height="45%" fill="url(#cornerTL)" />
-                <Rect x="45%" y="0" width="55%" height="45%" fill="url(#cornerTR)" />
-                <Rect x="0" y="55%" width="55%" height="45%" fill="url(#cornerBL)" />
-                <Rect x="45%" y="55%" width="55%" height="45%" fill="url(#cornerBR)" />
-
-                {/* Layer 3: Top Navigation & Status Bar Scrim */}
-                <Rect x="0" y="0" width="100%" height="135" fill="url(#topNavScrim)" />
-
-                {/* Layer 4: Bottom Text & Badge Scrim */}
-                <Rect x="0" y="40%" width="100%" height="60%" fill="url(#bottomCinemaScrim)" />
-              </Svg>
-            </View>
-
-            {/* Integrated Header at the top of Hero (Clear of Status Bar) */}
-            <View style={[styles.integratedHeader, { top: headerTopPadding }]}>
-              {/* Left: Menu button */}
-              <TouchableOpacity
-                style={styles.menuBtn}
-                onPress={() => setSidebarOpen(true)}
-                activeOpacity={0.8}
-              >
-                <Menu size={22} color="#ffffff" strokeWidth={2.4} />
-              </TouchableOpacity>
-
-              {/* Center: Location Pill */}
-              <TouchableOpacity
-                style={styles.locationHeaderBtn}
-                onPress={() => setIsLocationModalOpen(true)}
-                activeOpacity={0.85}
-              >
-                <MapPin size={12} color="#f43f5e" />
-                <Text style={styles.locationHeaderBtnText} numberOfLines={1}>
-                  {selectedCity}
-                </Text>
-                <ChevronDown size={12} color="#ffffff" />
-              </TouchableOpacity>
-
-              {/* Right: User Name if logged in, or Sign In button if guest */}
-              <View style={styles.headerRightActions}>
-                {userProfile && userProfile.name ? (
-                  <TouchableOpacity
-                    style={styles.userHeaderBtn}
-                    onPress={() => router.push('/(tabs)/profile')}
-                    activeOpacity={0.8}
-                  >
-                    <View style={styles.userHeaderAvatar}>
-                      <UserIcon size={13} color="#ffffff" />
-                    </View>
-                    <Text style={styles.userHeaderBtnText} numberOfLines={1}>
-                      {userProfile.name.split(' ')[0]}
-                    </Text>
-                  </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity
-                    style={styles.signInHeaderBtn}
-                    onPress={() => router.push('/login')}
-                    activeOpacity={0.85}
-                  >
-                    <LogIn size={13} color="#ffffff" />
-                    <Text style={styles.signInHeaderBtnText}>Sign In</Text>
-                  </TouchableOpacity>
-                )}
-
-                <TouchableOpacity
-                  style={styles.bellBtn}
-                  onPress={() => router.push('/notifications')}
-                  activeOpacity={0.8}
-                >
-                  <Bell size={18} color="#ffffff" />
-                  <View style={styles.bellAlertDot} />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {/* Hero Bottom Vignette Content with Punchy Tagline & Pagination Indicators */}
-            <View style={styles.heroContentBox}>
-              {/* Interactive Pagination Capsule Pills */}
-              <View style={styles.heroPaginationRow}>
-                {slides.map((_, idx) => (
-                  <TouchableOpacity
-                    key={idx}
-                    onPress={() => goToSlide(idx)}
-                    activeOpacity={0.7}
-                    style={[
-                      styles.heroDot,
-                      idx === currentSlide && styles.heroDotActive,
-                    ]}
-                  />
-                ))}
-                <View style={styles.heroCounterBadge}>
-                  <Text style={styles.heroCounterText}>
-                    {currentSlide + 1} / {slides.length}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.featuredBadge}>
-                <Flame size={12} color="#ffffff" />
-                <Text style={styles.featuredBadgeText}>{activeHero.badge || 'FEATURED OFFER'}</Text>
-              </View>
-
-              <Text style={styles.heroTitle} numberOfLines={2}>
-                {activeHero.title}
-              </Text>
-
-              <TouchableOpacity
-                style={styles.heroSubRow}
-                onPress={() => router.push('/(tabs)/explore')}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.heroSubtitle}>{getCleanTagline(activeHero)}</Text>
-                <View style={styles.heroArrowCircle}>
-                  <ArrowRight size={13} color="#ffffff" strokeWidth={2.5} />
-                </View>
-              </TouchableOpacity>
-            </View>
-          </View>
-
           {/* ============================================================== */}
-          {/* 1. CELEBRATION OCCASIONS SHOWCASE CAROUSEL                     */}
+          {/* 1. ANIMATED CELEBRATIONS & EVENTS CAROUSEL (CENTER ENLARGED)  */}
           {/* ============================================================== */}
-          <View style={{ marginTop: 22, marginBottom: 20 }}>
+          <View style={{ marginTop: 14, marginBottom: 10 }}>
             <View style={styles.sectionHeaderRow}>
               <View>
+                <View style={[styles.secCustomTagPill, { backgroundColor: '#ffe4e6', borderColor: '#fecdd3' }]}>
+                  <Text style={[styles.secCustomTagText, { color: '#e11d48' }]}>✨ CELEBRATE WITH HAPPYLOKAM</Text>
+                </View>
                 <Text style={styles.sectionTitle}>Celebrations & Events</Text>
                 <Text style={styles.sectionSubtitle}>Handcrafted venues, dining & services for your event</Text>
               </View>
@@ -798,34 +898,465 @@ export default function HomeTab() {
               </TouchableOpacity>
             </View>
 
+            {(() => {
+              const CELEB_CARD_WIDTH = Math.round(width * 0.44);
+              const CELEB_CARD_MARGIN = 14;
+              const CELEB_ITEM_SIZE = CELEB_CARD_WIDTH + CELEB_CARD_MARGIN;
+              const CELEB_SPACER = (width - CELEB_CARD_WIDTH) / 2;
+              const celebList = PRIMARY_CELEBRATION_TABS.filter((t) => t.id !== 'ALL');
+
+              return (
+                <Animated.ScrollView
+                  horizontal
+                  nestedScrollEnabled={true}
+                  showsHorizontalScrollIndicator={false}
+                  snapToInterval={CELEB_ITEM_SIZE}
+                  decelerationRate="fast"
+                  contentContainerStyle={{
+                    paddingHorizontal: Math.max(CELEB_SPACER - CELEB_CARD_MARGIN / 2, 16),
+                    paddingVertical: 14,
+                  }}
+                  onScroll={Animated.event(
+                    [{ nativeEvent: { contentOffset: { x: celebScrollX } } }],
+                    { useNativeDriver: true }
+                  )}
+                  scrollEventThrottle={16}
+                >
+                  {celebList.map((celeb, idx) => {
+                    const inputRange = [
+                      (idx - 1) * CELEB_ITEM_SIZE,
+                      idx * CELEB_ITEM_SIZE,
+                      (idx + 1) * CELEB_ITEM_SIZE,
+                    ];
+                    const scale = celebScrollX.interpolate({
+                      inputRange,
+                      outputRange: [0.90, 1.08, 0.90],
+                      extrapolate: 'clamp',
+                    });
+                    const opacity = celebScrollX.interpolate({
+                      inputRange,
+                      outputRange: [0.82, 1, 0.82],
+                      extrapolate: 'clamp',
+                    });
+                    const translateY = celebScrollX.interpolate({
+                      inputRange,
+                      outputRange: [4, -4, 4],
+                      extrapolate: 'clamp',
+                    });
+
+                    return (
+                      <Animated.View
+                        key={`celeb-anim-${celeb.id}`}
+                        style={{
+                          width: CELEB_CARD_WIDTH,
+                          marginHorizontal: CELEB_CARD_MARGIN / 2,
+                          transform: [{ scale }, { translateY }],
+                          opacity,
+                        }}
+                      >
+                        <TouchableOpacity
+                          style={styles.celebOccasionCardAnimated}
+                          onPress={() =>
+                            router.push({
+                              pathname: '/(tabs)/explore',
+                              params: { celebration: celeb.id },
+                            })
+                          }
+                          activeOpacity={0.9}
+                        >
+                          <Image
+                            source={getCelebrationImageSource(celeb)}
+                            style={styles.celebCardImageAnimated}
+                            resizeMode="cover"
+                          />
+                          <View style={styles.celebCardOverlayAnimated} />
+
+                          {/* Top Occasion Pill */}
+                          <View style={styles.celebCardBadge}>
+                            <Text style={styles.celebCardBadgeText}>{celeb.icon} {celeb.label.toUpperCase()}</Text>
+                          </View>
+
+                          {/* Bottom Card Title & Action */}
+                          <View style={styles.celebCardTextContainerAnimated}>
+                            <Text style={styles.celebCardTitleAnimated} numberOfLines={1}>{celeb.label}</Text>
+                            <View style={styles.celebCardActionRow}>
+                              <Text style={styles.celebCardActionText}>Explore Category</Text>
+                              <ChevronRight size={11} color="#f43f5e" />
+                            </View>
+                          </View>
+                        </TouchableOpacity>
+                      </Animated.View>
+                    );
+                  })}
+                </Animated.ScrollView>
+              );
+            })()}
+          </View>
+
+          {/* ============================================================== */}
+          {/* 2. SECTION: PREMIUM VENUES                                     */}
+          {/* ============================================================== */}
+          <View style={{ marginTop: 12 }}>
+            <View style={styles.sectionHeaderRow}>
+              <View>
+                <View style={[styles.secCustomTagPill, { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }]}>
+                  <Text style={[styles.secCustomTagText, { color: '#166534' }]}>🏛️ LUXURY BANQUETS & RESORTS</Text>
+                </View>
+                <Text style={styles.sectionTitle}>Premium Venues</Text>
+                <Text style={styles.sectionSubtitle}>AC banquets, heritage palaces & grand open lawns</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.viewAllRow}
+                onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'Venues' } })}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.viewAllText}>View All</Text>
+                <ChevronRight size={14} color="#e11d48" />
+              </TouchableOpacity>
+            </View>
+
             <ScrollView
               horizontal
+              nestedScrollEnabled={true}
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.celebrationCardsScroll}
+              contentContainerStyle={styles.horizontalList}
             >
-              {PRIMARY_CELEBRATION_TABS.filter((t) => t.id !== 'ALL').map((celeb) => (
-                <TouchableOpacity
-                  key={`celeb-showcase-${celeb.id}`}
-                  style={styles.celebOccasionCard}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/(tabs)/explore',
-                      params: { celebration: celeb.id },
-                    })
-                  }
-                  activeOpacity={0.88}
-                >
-                  <Image
-                    source={getCelebrationImageSource(celeb)}
-                    style={styles.celebCardImage}
-                    resizeMode="cover"
-                  />
-                  <View style={styles.celebCardOverlay} />
-                  <View style={styles.celebCardTextContainer}>
-                    <Text style={styles.celebCardTitle} numberOfLines={1}>{celeb.label}</Text>
+              {liveVenues.map((venue: any) => {
+                const isLiked = likedIds.includes(venue.id);
+                return (
+                  <View key={venue.id} style={styles.horizontalCard}>
+                    <TouchableOpacity
+                      activeOpacity={0.9}
+                      onPress={() => handleOpenDetail(venue)}
+                      style={styles.cardImageContainer}
+                    >
+                      {(() => {
+                        const vPhoto = resolvePhotoUri(venue.image || venue.imageUrl || venue.images);
+                        return vPhoto ? (
+                          <Image source={{ uri: vPhoto }} style={styles.cardImage} />
+                        ) : (
+                          <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
+                            <Building2 size={24} color="#cbd5e1" />
+                          </View>
+                        );
+                      })()}
+                      <View style={styles.cardImageOverlay} />
+
+                      <View style={styles.cardVerifiedPill}>
+                        <ShieldCheck size={10} color="#059669" />
+                        <Text style={styles.cardVerifiedText}>Verified</Text>
+                      </View>
+
+                      <TouchableOpacity
+                        style={styles.likeBtn}
+                        onPress={() => toggleLike(venue)}
+                        activeOpacity={0.8}
+                      >
+                        <Heart
+                          size={15}
+                          color={isLiked ? '#e11d48' : '#475569'}
+                          fill={isLiked ? '#e11d48' : 'transparent'}
+                        />
+                      </TouchableOpacity>
+
+                      <View style={styles.ratingBadge}>
+                        <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
+                        <Text style={styles.ratingText}>{venue.rating || 4.9}</Text>
+                      </View>
+                    </TouchableOpacity>
+
+                    <View style={styles.cardContent}>
+                      <TouchableOpacity onPress={() => handleOpenDetail(venue)} activeOpacity={0.85}>
+                        <Text style={styles.cardTitle} numberOfLines={1}>
+                          {venue.title || venue.name}
+                        </Text>
+                      </TouchableOpacity>
+                      <View style={styles.locationRow}>
+                        <MapPin size={12} color="#94a3b8" style={{ marginRight: 3 }} />
+                        <Text style={styles.locationText} numberOfLines={1}>
+                          {venue.location || venue.city || 'India'}
+                        </Text>
+                      </View>
+
+                      {(venue.capacity || venue.maxGuests) ? (
+                        <View style={styles.cardCapacityRow}>
+                          <View style={styles.cardCapacityBadge}>
+                            <Users size={11} color="#2563eb" style={{ marginRight: 4 }} />
+                            <Text style={styles.cardCapacityText}>
+                              {venue.minGuests
+                                ? `${venue.minGuests} – ${venue.capacity || venue.maxGuests} Guests`
+                                : `Up to ${venue.capacity || venue.maxGuests} Guests`}
+                            </Text>
+                          </View>
+                        </View>
+                      ) : null}
+
+                      <View style={styles.cardFooter}>
+                        <View style={styles.typePill}>
+                          <Text style={styles.typePillText}>{venue.type || 'Venue'}</Text>
+                        </View>
+                        <View style={styles.priceContainer}>
+                          <Text style={styles.startsAtText}>Starts at</Text>
+                          <Text style={styles.priceValue}>
+                            {typeof venue.price === 'number' ? `₹${venue.price.toLocaleString('en-IN')}` : venue.price}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <TouchableOpacity
+                        style={styles.cardBookNowBtn}
+                        onPress={() => handleBookNow(venue)}
+                        activeOpacity={0.85}
+                      >
+                        <Calendar size={13} color="#ffffff" />
+                        <Text style={styles.cardBookNowText}>Reserve Venue</Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
-                </TouchableOpacity>
-              ))}
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* ============================================================== */}
+          {/* 3. SECTION: PREMIUM CATERING                                   */}
+          {/* ============================================================== */}
+          <View style={{ marginTop: 22 }}>
+            <View style={styles.sectionHeaderRow}>
+              <View>
+                <View style={[styles.secCustomTagPill, { backgroundColor: '#fef3c7', borderColor: '#fde68a' }]}>
+                  <Text style={[styles.secCustomTagText, { color: '#b45309' }]}>🍛 GOURMET FEASTS & BUFFETS</Text>
+                </View>
+                <Text style={styles.sectionTitle}>Premium Catering</Text>
+                <Text style={styles.sectionSubtitle}>Royal live tandoor, pure veg satvik & grand buffets</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.viewAllRow}
+                onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'Catering' } })}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.viewAllText}>View All</Text>
+                <ChevronRight size={14} color="#e11d48" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              horizontal
+              nestedScrollEnabled={true}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalList}
+            >
+              {liveCatering.map((cater: any) => {
+                const isLiked = likedIds.includes(cater.id);
+                return (
+                  <View key={cater.id} style={styles.horizontalCard}>
+                    <TouchableOpacity
+                      activeOpacity={0.9}
+                      onPress={() => handleOpenDetail(cater)}
+                      style={styles.cardImageContainer}
+                    >
+                      {(() => {
+                        const cPhoto = resolvePhotoUri(cater.image || cater.imageUrl || cater.images);
+                        return cPhoto ? (
+                          <Image source={{ uri: cPhoto }} style={styles.cardImage} />
+                        ) : (
+                          <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
+                            <Coffee size={24} color="#cbd5e1" />
+                          </View>
+                        );
+                      })()}
+                      <View style={styles.cardImageOverlay} />
+
+                      <View style={styles.cardVerifiedPill}>
+                        <ShieldCheck size={10} color="#059669" />
+                        <Text style={styles.cardVerifiedText}>Verified</Text>
+                      </View>
+
+                      <TouchableOpacity
+                        style={styles.likeBtn}
+                        onPress={() => toggleLike(cater)}
+                        activeOpacity={0.8}
+                      >
+                        <Heart
+                          size={15}
+                          color={isLiked ? '#e11d48' : '#475569'}
+                          fill={isLiked ? '#e11d48' : 'transparent'}
+                        />
+                      </TouchableOpacity>
+
+                      <View style={styles.ratingBadge}>
+                        <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
+                        <Text style={styles.ratingText}>{cater.rating || 4.9}</Text>
+                      </View>
+                    </TouchableOpacity>
+
+                    <View style={styles.cardContent}>
+                      <TouchableOpacity onPress={() => handleOpenDetail(cater)} activeOpacity={0.85}>
+                        <Text style={styles.cardTitle} numberOfLines={1}>
+                          {cater.title || cater.name}
+                        </Text>
+                      </TouchableOpacity>
+                      <View style={styles.locationRow}>
+                        <MapPin size={12} color="#94a3b8" style={{ marginRight: 3 }} />
+                        <Text style={styles.locationText} numberOfLines={1}>
+                          {cater.location || cater.city || 'India'}
+                        </Text>
+                      </View>
+
+                      {(cater.minGuests || cater.maxGuests || cater.capacity) ? (
+                        <View style={styles.cardCapacityRow}>
+                          <View style={styles.cardCapacityBadge}>
+                            <Users size={11} color="#d97706" style={{ marginRight: 4 }} />
+                            <Text style={[styles.cardCapacityText, { color: '#b45309' }]}>
+                              {cater.minGuests ? `${cater.minGuests} – ${cater.maxGuests || cater.capacity} Guests` : `Up to ${cater.capacity} Guests`}
+                            </Text>
+                          </View>
+                        </View>
+                      ) : null}
+
+                      <View style={styles.cardFooter}>
+                        <View style={[styles.typePill, { backgroundColor: '#fef3c7' }]}>
+                          <Text style={[styles.typePillText, { color: '#b45309' }]}>Gourmet Feast</Text>
+                        </View>
+                        <View style={styles.priceContainer}>
+                          <Text style={styles.startsAtText}>From</Text>
+                          <Text style={styles.priceValue}>
+                            {typeof cater.price === 'number' ? `₹${cater.price.toLocaleString('en-IN')}` : cater.price}
+                          </Text>
+                          <Text style={styles.priceUnitLabel}>/ plate</Text>
+                        </View>
+                      </View>
+
+                      <TouchableOpacity
+                        style={styles.cardBookNowBtn}
+                        onPress={() => handleBookNow(cater)}
+                        activeOpacity={0.85}
+                      >
+                        <Calendar size={13} color="#ffffff" />
+                        <Text style={styles.cardBookNowText}>Reserve Menu</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* ============================================================== */}
+          {/* 4. SECTION: PREMIUM MEHNDI ARTISTS                             */}
+          {/* ============================================================== */}
+          <View style={{ marginTop: 22 }}>
+            <View style={styles.sectionHeaderRow}>
+              <View>
+                <View style={[styles.secCustomTagPill, { backgroundColor: '#fdf2f8', borderColor: '#fbcfe8' }]}>
+                  <Text style={[styles.secCustomTagText, { color: '#be185d' }]}>🌿 BRIDAL HENNA & ART</Text>
+                </View>
+                <Text style={styles.sectionTitle}>Premium Mehndi Artists</Text>
+                <Text style={styles.sectionSubtitle}>Celebrity bridal henna, organic cones & Arabic art</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.viewAllRow}
+                onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'Mehndi' } })}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.viewAllText}>View All</Text>
+                <ChevronRight size={14} color="#e11d48" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView
+              horizontal
+              nestedScrollEnabled={true}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.horizontalList}
+            >
+              {liveMehndi.map((mehndi: any) => {
+                const isLiked = likedIds.includes(mehndi.id);
+                return (
+                  <View key={mehndi.id} style={styles.horizontalCard}>
+                    <TouchableOpacity
+                      activeOpacity={0.9}
+                      onPress={() => handleOpenDetail(mehndi)}
+                      style={styles.cardImageContainer}
+                    >
+                      {(() => {
+                        const mPhoto = resolvePhotoUri(mehndi.image || mehndi.imageUrl || mehndi.images);
+                        return mPhoto ? (
+                          <Image source={{ uri: mPhoto }} style={styles.cardImage} />
+                        ) : (
+                          <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
+                            <Sparkles size={24} color="#cbd5e1" />
+                          </View>
+                        );
+                      })()}
+                      <View style={styles.cardImageOverlay} />
+
+                      <View style={styles.cardVerifiedPill}>
+                        <ShieldCheck size={10} color="#059669" />
+                        <Text style={styles.cardVerifiedText}>Verified Artist</Text>
+                      </View>
+
+                      <TouchableOpacity
+                        style={styles.likeBtn}
+                        onPress={() => toggleLike(mehndi)}
+                        activeOpacity={0.8}
+                      >
+                        <Heart
+                          size={15}
+                          color={isLiked ? '#e11d48' : '#475569'}
+                          fill={isLiked ? '#e11d48' : 'transparent'}
+                        />
+                      </TouchableOpacity>
+
+                      <View style={styles.ratingBadge}>
+                        <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
+                        <Text style={styles.ratingText}>{mehndi.rating || 5.0}</Text>
+                      </View>
+                    </TouchableOpacity>
+
+                    <View style={styles.cardContent}>
+                      <TouchableOpacity onPress={() => handleOpenDetail(mehndi)} activeOpacity={0.85}>
+                        <Text style={styles.cardTitle} numberOfLines={1}>
+                          {mehndi.title || mehndi.name}
+                        </Text>
+                      </TouchableOpacity>
+                      <View style={styles.locationRow}>
+                        <MapPin size={12} color="#94a3b8" style={{ marginRight: 3 }} />
+                        <Text style={styles.locationText} numberOfLines={1}>
+                          {mehndi.location || mehndi.city || 'India'}
+                        </Text>
+                      </View>
+
+                      <View style={styles.cardCelebRow}>
+                        <View style={[styles.cardCelebBadge, { backgroundColor: '#fdf2f8', borderColor: '#fbcfe8' }]}>
+                          <Text style={[styles.cardCelebText, { color: '#be185d' }]}>🌿 100% Organic Henna</Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.cardFooter}>
+                        <View style={[styles.typePill, { backgroundColor: '#fce7f3' }]}>
+                          <Text style={[styles.typePillText, { color: '#be185d' }]}>Bridal Henna</Text>
+                        </View>
+                        <View style={styles.priceContainer}>
+                          <Text style={styles.startsAtText}>From</Text>
+                          <Text style={styles.priceValue}>
+                            {typeof mehndi.price === 'number' ? `₹${mehndi.price.toLocaleString('en-IN')}` : mehndi.price}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <TouchableOpacity
+                        style={styles.cardBookNowBtn}
+                        onPress={() => handleBookNow(mehndi)}
+                        activeOpacity={0.85}
+                      >
+                        <Calendar size={13} color="#ffffff" />
+                        <Text style={styles.cardBookNowText}>Book Mehndi Artist</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                );
+              })}
             </ScrollView>
           </View>
 
@@ -1223,136 +1754,7 @@ export default function HomeTab() {
             </View>
           ))}
 
-          {/* ========================================== */}
-          {/* HORIZONTAL SECTION: PREMIUM VENUES        */}
-          {/* ========================================== */}
-          {venues.length > 0 && (
-            <View style={{ marginTop: 22 }}>
-              <View style={styles.sectionHeaderRow}>
-                <View>
-                  <Text style={styles.sectionTitle}>Premium Venues</Text>
-                  <Text style={styles.sectionSubtitle}>Handpicked luxury locations</Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.viewAllRow}
-                  onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'Venues' } })}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.viewAllText}>View All</Text>
-                  <ChevronRight size={14} color="#e11d48" />
-                </TouchableOpacity>
-              </View>
 
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.horizontalList}
-              >
-                {venues.map((venue) => {
-                  const isLiked = likedIds.includes(venue.id);
-                  return (
-                    <View key={venue.id} style={styles.horizontalCard}>
-                      {/* Image & Wishlist Button */}
-                      <TouchableOpacity
-                        activeOpacity={0.9}
-                        onPress={() => handleOpenDetail(venue)}
-                        style={styles.cardImageContainer}
-                      >
-                        {(() => {
-                          const vPhoto = resolvePhotoUri(venue.image || (venue as any).imageUrl || (venue as any).images);
-                          return vPhoto ? (
-                            <Image source={{ uri: vPhoto }} style={styles.cardImage} />
-                          ) : (
-                            <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
-                              <Building2 size={24} color="#cbd5e1" />
-                            </View>
-                          );
-                        })()}
-                        <View style={styles.cardImageOverlay} />
-
-                        {/* Verified Partner Badge */}
-                        <View style={styles.cardVerifiedPill}>
-                          <ShieldCheck size={10} color="#059669" />
-                          <Text style={styles.cardVerifiedText}>Verified</Text>
-                        </View>
-
-                        <TouchableOpacity
-                          style={styles.likeBtn}
-                          onPress={() => toggleLike(venue)}
-                          activeOpacity={0.8}
-                        >
-                          <Heart
-                            size={15}
-                            color={isLiked ? '#e11d48' : '#475569'}
-                            fill={isLiked ? '#e11d48' : 'transparent'}
-                          />
-                        </TouchableOpacity>
-
-                        <View style={styles.ratingBadge}>
-                          <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
-                          <Text style={styles.ratingText}>{venue.rating}</Text>
-                        </View>
-                      </TouchableOpacity>
-
-                      {/* Card Info */}
-                      <View style={styles.cardContent}>
-                        <TouchableOpacity onPress={() => handleOpenDetail(venue)} activeOpacity={0.85}>
-                          <Text style={styles.cardTitle} numberOfLines={1}>
-                            {venue.title}
-                          </Text>
-                        </TouchableOpacity>
-                        <View style={styles.locationRow}>
-                          <MapPin size={12} color="#94a3b8" style={{ marginRight: 3 }} />
-                          <Text style={styles.locationText} numberOfLines={1}>
-                            {venue.location}
-                          </Text>
-                          {userCoords && venue.latitude && venue.longitude ? (
-                            <Text style={styles.distanceInlineText}>
-                              • {formatDistance(calculateDistanceKm(userCoords.latitude, userCoords.longitude, venue.latitude, venue.longitude))}
-                            </Text>
-                          ) : null}
-                        </View>
-
-                        {/* Capacity Badge */}
-                        {(venue.capacity || (venue as any).maxGuests) ? (
-                          <View style={styles.cardCapacityRow}>
-                            <View style={styles.cardCapacityBadge}>
-                              <Users size={11} color="#2563eb" style={{ marginRight: 4 }} />
-                              <Text style={styles.cardCapacityText}>
-                                {(venue as any).minGuests
-                                  ? `${(venue as any).minGuests} – ${venue.capacity || (venue as any).maxGuests} Guests`
-                                  : `Up to ${venue.capacity || (venue as any).maxGuests} Guests`}
-                              </Text>
-                            </View>
-                          </View>
-                        ) : null}
-
-                        <View style={styles.cardFooter}>
-                          <View style={styles.typePill}>
-                            <Text style={styles.typePillText}>{venue.type}</Text>
-                          </View>
-                          <View style={styles.priceContainer}>
-                            <Text style={styles.startsAtText}>Starts at</Text>
-                            <Text style={styles.priceValue}>{venue.price}</Text>
-                          </View>
-                        </View>
-
-                        {/* Direct "Book Now" Button */}
-                        <TouchableOpacity
-                          style={styles.cardBookNowBtn}
-                          onPress={() => handleBookNow(venue)}
-                          activeOpacity={0.85}
-                        >
-                          <Ticket size={13} color="#ffffff" />
-                          <Text style={styles.cardBookNowText}>Book Now</Text>
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          )}
 
           {/* ========================================== */}
           {/* HORIZONTAL SECTION: CURATED PACKAGES      */}
@@ -1619,8 +2021,7 @@ export default function HomeTab() {
           onConfirm={() => BackHandler.exitApp()}
           onCancel={() => setShowExitDialog(false)}
         />
-      </View>
-    </SwipeTabContainer>
+    </View>
   );
 }
 
@@ -1634,6 +2035,200 @@ const styles = StyleSheet.create({
   },
 
   // Hero Section
+  cleanTopHeader: {
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 18,
+    paddingBottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+    zIndex: 30,
+  },
+  headerIconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#f8fafc',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  headerCenterCol: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  brandText: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#0f172a',
+    letterSpacing: -0.5,
+  },
+  brandAccent: {
+    color: '#e11d48',
+  },
+  cleanLocationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff1f2',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#ffe4e6',
+    gap: 4,
+    maxWidth: 160,
+  },
+  cleanLocationText: {
+    color: '#0f172a',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  cleanSignInBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#e11d48',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    shadowColor: '#e11d48',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  cleanSignInText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  cleanUserBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  cleanUserAvatar: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#e11d48',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cleanUserText: {
+    color: '#0f172a',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  cleanBellBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#f8fafc',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    position: 'relative',
+  },
+
+  // Animated Celebrations Showcase
+  celebOccasionCardAnimated: {
+    height: 235,
+    borderRadius: 24,
+    backgroundColor: '#0f172a',
+    overflow: 'hidden',
+    position: 'relative',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
+    elevation: 7,
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
+  },
+  celebCardImageAnimated: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  celebCardOverlayAnimated: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    top: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.32)',
+  },
+  celebCardBadge: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
+  },
+  celebCardBadgeText: {
+    color: '#ffffff',
+    fontSize: 9,
+    fontWeight: '900',
+    letterSpacing: 0.4,
+  },
+  celebCardTextContainerAnimated: {
+    position: 'absolute',
+    bottom: 12,
+    left: 12,
+    right: 12,
+    zIndex: 10,
+  },
+  celebCardTitleAnimated: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#ffffff',
+    letterSpacing: -0.3,
+    textShadowColor: 'rgba(0,0,0,0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  celebCardActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    marginTop: 4,
+  },
+  celebCardActionText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#fda4af',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+
   heroBanner: {
     width: '100%',
     backgroundColor: '#0f172a',

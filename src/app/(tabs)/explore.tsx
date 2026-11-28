@@ -89,24 +89,77 @@ const resolveCelebrationTab = (val?: string): string => {
   return 'ALL';
 };
 
-const TRENDING_SEARCH_PROMPTS = [
-  { label: '👑 Royal Wedding', query: 'wedding' },
-  { label: '🎂 Birthday Party', query: 'birthday' },
-  { label: '🍛 Catering Plates', query: 'catering' },
-  { label: '🎟️ Gate Passes', query: 'pass' },
-  { label: '🌿 LokSafari', query: 'safari' },
-  { label: '🎵 DJ & Music', query: 'dj' },
-  { label: '⚡ Big Deals', query: 'offer' },
-];
-
-const QUICK_FILTER_PILLS = [
-  { id: 'pure_veg', label: '🥦 Pure Veg' },
-  { id: 'under_50k', label: '💰 Under ₹50K' },
-  { id: 'rating_45', label: '⭐ 4.5+ Rating' },
-  { id: 'near_me', label: '📍 Near Me (GPS)' },
-  { id: 'ac_hall', label: '❄️ Central AC' },
-  { id: 'valet', label: '🅿️ Valet Parking' },
-  { id: 'packages_only', label: '🎁 Combos Only' },
+const EXPLORE_CELEBRATION_CATEGORIES = [
+  {
+    id: 'WEDDING',
+    title: 'Weddings & Mandaps',
+    subtitle: 'Palaces, Mandaps & Bridal',
+    image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
+    fallbackAsset: require('../../../assets/wedding_hero.jpg'),
+  },
+  {
+    id: 'VENUE',
+    title: 'Luxury Banquets & Lawns',
+    subtitle: 'AC Halls, Resorts & Haveli',
+    image: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80',
+    fallbackAsset: require('../../../assets/wedding_hero.jpg'),
+  },
+  {
+    id: 'CATERING',
+    title: 'Royal Catering & Feasts',
+    subtitle: 'Live Tandoor & Grand Buffets',
+    image: 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=800&q=80',
+    fallbackAsset: require('../../../assets/wedding_3.jpg'),
+  },
+  {
+    id: 'MEHNDI',
+    title: 'Bridal Henna & Mehndi',
+    subtitle: 'Celebrity Artists & Arabic Art',
+    image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80',
+    fallbackAsset: require('../../../assets/wedding_2.jpg'),
+  },
+  {
+    id: 'PHOTOGRAPHY',
+    title: 'Pre-Wedding & 4K Cinema',
+    subtitle: 'Drones, Teasers & Luxury Albums',
+    image: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=800&q=80',
+    fallbackAsset: require('../../../assets/wedding_2.jpg'),
+  },
+  {
+    id: 'DECORATION',
+    title: 'Themes & Floral Mandap',
+    subtitle: 'Exotic Florals & Grand Stages',
+    image: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=800&q=80',
+    fallbackAsset: require('../../../assets/wedding_1.jpg'),
+  },
+  {
+    id: 'DJ_MUSIC',
+    title: 'Baraat DJ & Concert Sound',
+    subtitle: 'Punjabi Dhol, Bass & Cold Pyro',
+    image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=800&q=80',
+    fallbackAsset: require('../../../assets/hero_corporate_events.jpg'),
+  },
+  {
+    id: 'ANNIVERSARY',
+    title: 'Anniversary & Romance',
+    subtitle: 'Rooftops & Candlelight Dinners',
+    image: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=800&q=80',
+    fallbackAsset: require('../../../assets/wedding_hero.jpg'),
+  },
+  {
+    id: 'BIRTHDAY',
+    title: 'Birthday Celebrations',
+    subtitle: 'Custom Themes, Cakes & Fun',
+    image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=800&q=80',
+    fallbackAsset: require('../../../assets/hero_birthday_throne.jpg'),
+  },
+  {
+    id: 'FESTIVE_PUJA',
+    title: 'Vedic Vivah & Kathas',
+    subtitle: 'Experienced Pandits & Hawan',
+    image: 'https://images.unsplash.com/photo-1609234656388-0ff363383899?auto=format&fit=crop&w=800&q=80',
+    fallbackAsset: require('../../../assets/hero_vedic_vivah.jpg'),
+  },
 ];
 
 const getSubCategoryPhotoSource = (sub: OccasionSubCategory) => {
@@ -227,6 +280,26 @@ export default function ExploreTab() {
   const [checkoutItem, setCheckoutItem] = useState<any>(null);
   const [isSidebarOpen, setSidebarOpen] = useState(false);
   const [isWalletOpen, setWalletOpen] = useState(false);
+
+  const handleClearCelebrationSelection = () => {
+    setSelectedCelebrationTab('ALL');
+    setSelectedSubCategory('ALL');
+    try {
+      router.setParams({ celebration: '', category: '', subCategory: '' });
+    } catch {}
+  };
+
+  const handleSelectCelebrationCategory = (id: string) => {
+    if (selectedCelebrationTab === id) {
+      handleClearCelebrationSelection();
+    } else {
+      setSelectedCelebrationTab(id);
+      setSelectedSubCategory('ALL');
+      try {
+        router.setParams({ celebration: id, category: id });
+      } catch {}
+    }
+  };
 
   useEffect(() => {
     const incomingCeleb = params.celebration || params.category;
@@ -584,6 +657,60 @@ export default function ExploreTab() {
             itemTitle.includes('palace') ||
             itemTitle.includes('resort') ||
             itemTitle.includes('lawn');
+        } else if (selectedCelebrationTab === 'PHOTOGRAPHY') {
+          matchesCelebration =
+            matchesCelebration ||
+            itemCat.includes('photo') ||
+            itemCat.includes('cinema') ||
+            itemType.includes('photo') ||
+            itemType.includes('cinema') ||
+            itemTitle.includes('photo') ||
+            itemTitle.includes('shoot') ||
+            itemTitle.includes('cinema') ||
+            itemTags.includes('photo');
+        } else if (selectedCelebrationTab === 'MEHNDI') {
+          matchesCelebration =
+            matchesCelebration ||
+            itemCat.includes('mehndi') ||
+            itemCat.includes('henna') ||
+            itemType.includes('mehndi') ||
+            itemType.includes('henna') ||
+            itemTitle.includes('mehndi') ||
+            itemTitle.includes('henna') ||
+            itemTags.includes('mehndi');
+        } else if (selectedCelebrationTab === 'DECORATION') {
+          matchesCelebration =
+            matchesCelebration ||
+            itemCat.includes('decor') ||
+            itemCat.includes('mandap') ||
+            itemCat.includes('floral') ||
+            itemType.includes('decor') ||
+            itemTitle.includes('decor') ||
+            itemTitle.includes('floral') ||
+            itemTitle.includes('mandap') ||
+            itemTags.includes('decor');
+        } else if (selectedCelebrationTab === 'DJ_MUSIC') {
+          matchesCelebration =
+            matchesCelebration ||
+            itemCat.includes('dj') ||
+            itemCat.includes('music') ||
+            itemCat.includes('sound') ||
+            itemType.includes('dj') ||
+            itemTitle.includes('dj') ||
+            itemTitle.includes('sound') ||
+            itemTitle.includes('dhol') ||
+            itemTags.includes('dj');
+        } else if (selectedCelebrationTab === 'FESTIVE_PUJA') {
+          matchesCelebration =
+            matchesCelebration ||
+            itemCat.includes('pandit') ||
+            itemCat.includes('puja') ||
+            itemCat.includes('vedic') ||
+            itemType.includes('pandit') ||
+            itemTitle.includes('pandit') ||
+            itemTitle.includes('puja') ||
+            itemTitle.includes('hawan') ||
+            itemTags.includes('pandit');
         }
 
         if (!matchesCelebration) return false;
@@ -977,15 +1104,16 @@ export default function ExploreTab() {
       </View>
 
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollPadding }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Title, Search & Filter Trigger */}
-        <View style={styles.searchSection}>
+        {/* Title & Filter Trigger */}
+        <View style={styles.headerSection}>
           <View style={styles.titleRow}>
             <View>
               <Text style={styles.pageTitle}>Explore</Text>
-              <Text style={styles.pageSub}>Find verified venues, decorators & artists</Text>
+              <Text style={styles.pageSub}>Handcrafted venues, dining & verified artists</Text>
             </View>
 
             {/* Advanced Filters Button */}
@@ -1000,292 +1128,65 @@ export default function ExploreTab() {
               </Text>
             </TouchableOpacity>
           </View>
+        </View>
 
-          {/* Search Box */}
-          <View style={styles.searchBox}>
-            <Search size={18} color="#94a3b8" style={styles.searchIcon} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search venues, decorators, cities, packages..."
-              placeholderTextColor="#94a3b8"
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
-                <X size={16} color="#94a3b8" />
+        {/* Celebrations & Events - Photo-Rich Grid */}
+        <View style={styles.celebrationsSection}>
+          <View style={styles.sectionHeaderRow}>
+            <View>
+              <Text style={styles.sectionHeaderTitle}>Celebrations & Events</Text>
+              <Text style={styles.sectionHeaderSub}>Curated portfolio with verified luxury photography</Text>
+            </View>
+            {selectedCelebrationTab !== 'ALL' && (
+              <TouchableOpacity
+                onPress={handleClearCelebrationSelection}
+                style={styles.clearSelectionBtn}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.clearSelectionBtnText}>Show All</Text>
               </TouchableOpacity>
             )}
           </View>
 
-          {/* Tier 1: Primary Celebration Categories */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterChipsRow}
-          >
-            {PRIMARY_CELEBRATION_TABS.map((tab) => {
-              const isActive = selectedCelebrationTab === tab.id;
+          <View style={styles.celebrationPhotoGrid}>
+            {EXPLORE_CELEBRATION_CATEGORIES.map((item) => {
+              const isSelected = selectedCelebrationTab === item.id;
               return (
                 <TouchableOpacity
-                  key={tab.id}
-                  style={[styles.filterChip, isActive && styles.filterChipActive]}
-                  onPress={() => {
-                    setSelectedCelebrationTab(tab.id);
-                    setSelectedSubCategory('ALL');
-                  }}
-                  activeOpacity={0.8}
+                  key={item.id}
+                  style={[
+                    styles.celebrationPhotoCard,
+                    isSelected && styles.celebrationPhotoCardActive,
+                  ]}
+                  onPress={() => handleSelectCelebrationCategory(item.id)}
+                  activeOpacity={0.88}
                 >
-                  <Text style={styles.filterChipEmoji}>{tab.icon}</Text>
-                  <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
-                    {tab.label}
-                  </Text>
+                  <Image
+                    source={{ uri: item.image }}
+                    defaultSource={item.fallbackAsset}
+                    style={styles.celebrationCardBgImage}
+                    resizeMode="cover"
+                  />
+                  <View style={styles.celebrationCardDarkOverlay} />
+
+                  {isSelected && (
+                    <View style={styles.celebrationSelectedBadge}>
+                      <Check size={11} color="#ffffff" strokeWidth={3} />
+                    </View>
+                  )}
+
+                  <View style={styles.celebrationCardContent}>
+                    <Text style={styles.celebrationCardTitle} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    <Text style={styles.celebrationCardSubtitle} numberOfLines={1}>
+                      {item.subtitle}
+                    </Text>
+                  </View>
                 </TouchableOpacity>
               );
             })}
-          </ScrollView>
-
-          {/* Tier 2: Celebration Sub-Categories Box Grid */}
-          <View style={styles.occasionSubSection}>
-            <View style={styles.occasionSubHeader}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                <Text style={{ fontSize: 18 }}>{activeOccasionHierarchy ? activeOccasionHierarchy.icon : '✨'}</Text>
-                <Text style={styles.occasionSubTitle} numberOfLines={1}>
-                  {activeOccasionHierarchy ? `${activeOccasionHierarchy.title} Services` : 'Celebration Services & Categories'}
-                </Text>
-              </View>
-            </View>
-
-            {Boolean(activeOccasionHierarchy?.bannerSubtitle) && (
-              <Text style={styles.occasionBannerSubtitle} numberOfLines={2}>
-                {activeOccasionHierarchy?.bannerSubtitle}
-              </Text>
-            )}
-
-            {/* Sub-Category Boxes: If a subcategory is selected, show only that one. Otherwise show 2-column grid. */}
-            {selectedSubCategory !== 'ALL' && selectedSubCategoryItem ? (
-              <View style={styles.selectedSingleSubcatContainer}>
-                <TouchableOpacity
-                  style={styles.selectedSingleSubcatCard}
-                  onPress={() => handleSelectSubCategory(selectedSubCategoryItem)}
-                  activeOpacity={0.88}
-                >
-                  <View style={styles.selectedSingleTop}>
-                    <Image
-                      source={getSubCategoryPhotoSource(selectedSubCategoryItem)}
-                      style={styles.selectedSinglePhoto}
-                    />
-                    <View style={{ flex: 1, paddingLeft: 12 }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        <Text style={styles.selectedSingleTitle}>{selectedSubCategoryItem.label}</Text>
-                        <View style={styles.selectedSingleActiveBadge}>
-                          <Check size={9} color="#ffffff" strokeWidth={3} />
-                          <Text style={styles.selectedSingleActiveText}>Selected</Text>
-                        </View>
-                      </View>
-                      <Text style={styles.selectedSingleTagline} numberOfLines={1}>
-                        {selectedSubCategoryItem.tagline || 'Verified Services'}
-                      </Text>
-                    </View>
-                    <View style={styles.viewItemsPill}>
-                      <Text style={styles.viewItemsPillText}>View Items ›</Text>
-                    </View>
-                  </View>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.showAllSubcatsBtn}
-                  onPress={() => setSelectedSubCategory('ALL')}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.showAllSubcatsBtnText}>Show All Subcategories ({currentSubCategories.length})</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <View style={styles.subCategoryBoxesGrid}>
-                {currentSubCategories.map((sub) => {
-                  const isSelected =
-                    selectedSubCategory === sub.id ||
-                    (selectedSubCategory === 'ALL' && sub.categoryKey === 'ALL');
-                  return (
-                    <TouchableOpacity
-                      key={sub.id}
-                      style={[
-                        styles.subCategoryBoxCard,
-                        isSelected && styles.subCategoryBoxCardActive,
-                      ]}
-                      onPress={() => handleSelectSubCategory(sub)}
-                      activeOpacity={0.85}
-                    >
-                      <View style={styles.subCategoryBoxPhotoWrap}>
-                        <Image
-                          source={getSubCategoryPhotoSource(sub)}
-                          style={styles.subCategoryBoxPhoto}
-                          resizeMode="cover"
-                        />
-                        {isSelected && (
-                          <View style={styles.subCategorySelectedOverlay}>
-                            <Check size={13} color="#ffffff" strokeWidth={3} />
-                          </View>
-                        )}
-                      </View>
-
-                      <View style={styles.subCategoryBoxBody}>
-                        <Text
-                          style={[styles.subCategoryBoxLabel, isSelected && styles.subCategoryBoxLabelActive]}
-                          numberOfLines={1}
-                        >
-                          {sub.label}
-                        </Text>
-                        <Text style={styles.subCategoryBoxTagline} numberOfLines={1}>
-                          {sub.tagline || 'Verified Services'}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
           </View>
-
-          {/* Quick Active Filter Pills Summary */}
-          {activeFilterCount > 0 && (
-            <View style={styles.activeSummaryRow}>
-              <Text style={styles.summaryLabel}>Active Filters:</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-                {selectedCelebrationTab !== 'ALL' && (
-                  <TouchableOpacity
-                    style={styles.summaryPill}
-                    onPress={() => {
-                      setSelectedCelebrationTab('ALL');
-                      setSelectedSubCategory('ALL');
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>
-                      🎉 {PRIMARY_CELEBRATION_TABS.find((t) => t.id === selectedCelebrationTab)?.label || selectedCelebrationTab} ✕
-                    </Text>
-                  </TouchableOpacity>
-                )}
-                {selectedSubCategory !== 'ALL' && (
-                  <TouchableOpacity
-                    style={styles.summaryPill}
-                    onPress={() => setSelectedSubCategory('ALL')}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>
-                      ✨ {currentSubCategories.find((s) => s.id === selectedSubCategory)?.label || selectedSubCategory} ✕
-                    </Text>
-                  </TouchableOpacity>
-                )}
-                {filters.city !== 'All' && (
-                  <TouchableOpacity
-                    style={styles.summaryPill}
-                    onPress={() => setFilters((p) => ({ ...p, city: 'All' }))}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>📍 {filters.city} ✕</Text>
-                  </TouchableOpacity>
-                )}
-                {filters.minRating > 0 && (
-                  <TouchableOpacity
-                    style={styles.summaryPill}
-                    onPress={() => setFilters((p) => ({ ...p, minRating: 0 }))}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>⭐ {filters.minRating}+ Stars ✕</Text>
-                  </TouchableOpacity>
-                )}
-                {filters.priceRange !== 'all' && (
-                  <TouchableOpacity
-                    style={styles.summaryPill}
-                    onPress={() => setFilters((p) => ({ ...p, priceRange: 'all' }))}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>💰 {filters.priceRange.replace('_', ' ')} ✕</Text>
-                  </TouchableOpacity>
-                )}
-                {((filters.minPrice || 0) > 0 || (filters.maxPrice || 500000) < 500000) && (
-                  <TouchableOpacity
-                    style={styles.summaryPill}
-                    onPress={() => setFilters((p) => ({ ...p, minPrice: 0, maxPrice: 500000 }))}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>
-                      💸 ₹{(filters.minPrice || 0).toLocaleString()}–₹{(filters.maxPrice || 500000).toLocaleString()} ✕
-                    </Text>
-                  </TouchableOpacity>
-                )}
-                {filters.capacity && filters.capacity !== 'all' && (
-                  <TouchableOpacity
-                    style={styles.summaryPill}
-                    onPress={() => setFilters((p) => ({ ...p, capacity: 'all' }))}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>👥 {filters.capacity} guests ✕</Text>
-                  </TouchableOpacity>
-                )}
-                {filters.perPersonBudget && filters.perPersonBudget !== 'all' && (
-                  <TouchableOpacity
-                    style={styles.summaryPill}
-                    onPress={() => setFilters((p) => ({ ...p, perPersonBudget: 'all' }))}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>🍽️ ₹{filters.perPersonBudget}/plate ✕</Text>
-                  </TouchableOpacity>
-                )}
-                {filters.verifiedOnly && (
-                  <TouchableOpacity
-                    style={styles.summaryPill}
-                    onPress={() => setFilters((p) => ({ ...p, verifiedOnly: false }))}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>🛡️ Verified Only ✕</Text>
-                  </TouchableOpacity>
-                )}
-                {filters.tokenAvailableOnly && (
-                  <TouchableOpacity
-                    style={styles.summaryPill}
-                    onPress={() => setFilters((p) => ({ ...p, tokenAvailableOnly: false }))}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>💳 20% Token Only ✕</Text>
-                  </TouchableOpacity>
-                )}
-                {(filters.tags || []).map((tg) => (
-                  <TouchableOpacity
-                    key={tg}
-                    style={styles.summaryPill}
-                    onPress={() => setFilters((p) => ({ ...p, tags: (p.tags || []).filter((x) => x !== tg) }))}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>#{tg} ✕</Text>
-                  </TouchableOpacity>
-                ))}
-                {filters.amenities.map((am) => (
-                  <TouchableOpacity
-                    key={am}
-                    style={styles.summaryPill}
-                    onPress={() => setFilters((p) => ({ ...p, amenities: p.amenities.filter((x) => x !== am) }))}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.summaryPillText}>✨ {am} ✕</Text>
-                  </TouchableOpacity>
-                ))}
-                <TouchableOpacity
-                  onPress={() => {
-                    setFilters(DEFAULT_FILTERS);
-                    setSelectedCelebrationTab('ALL');
-                    setSelectedSubCategory('ALL');
-                    setSearchQuery('');
-                  }}
-                  style={styles.clearAllBtn}
-                >
-                  <Text style={styles.clearAllBtnText}>Clear All</Text>
-                </TouchableOpacity>
-              </ScrollView>
-            </View>
-          )}
         </View>
 
 
@@ -1299,7 +1200,7 @@ export default function ExploreTab() {
                   ? (selectedSubCategory !== 'ALL'
                       ? `${currentSubCategories.find((s) => s.id === selectedSubCategory)?.label || 'Curated'} Listings`
                       : 'Curated Listings')
-                  : `${OCCASION_HIERARCHIES[selectedCelebrationTab]?.title || selectedCelebrationTab} Listings`}
+                  : `${EXPLORE_CELEBRATION_CATEGORIES.find((c) => c.id === selectedCelebrationTab)?.title || OCCASION_HIERARCHIES[selectedCelebrationTab]?.title || selectedCelebrationTab} Listings`}
               </Text>
               <Text style={styles.resultsCountBadge}>{filteredItems.length} options found</Text>
             </View>
@@ -1339,7 +1240,7 @@ export default function ExploreTab() {
                   }}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.emptyPromptChipText}>👑 Weddings</Text>
+                  <Text style={styles.emptyPromptChipText}>Weddings</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.emptyPromptChip}
@@ -1350,7 +1251,7 @@ export default function ExploreTab() {
                   }}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.emptyPromptChipText}>🎂 Birthdays</Text>
+                  <Text style={styles.emptyPromptChipText}>Birthdays</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.emptyPromptChip}
@@ -1361,7 +1262,7 @@ export default function ExploreTab() {
                   }}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.emptyPromptChipText}>🍛 Catering Buffets</Text>
+                  <Text style={styles.emptyPromptChipText}>Catering Buffets</Text>
                 </TouchableOpacity>
               </View>
 
@@ -1400,10 +1301,6 @@ export default function ExploreTab() {
                           </View>
                         );
                       })()}
-                      <View style={styles.cardRatingPillMini}>
-                        <Star size={9} color="#f59e0b" fill="#f59e0b" />
-                        <Text style={styles.cardRatingTextMini}>{item.rating || 4.9}</Text>
-                      </View>
                       <TouchableOpacity
                         style={styles.cardLikeBtnMini}
                         onPress={() => toggleLike(item)}
@@ -1418,11 +1315,6 @@ export default function ExploreTab() {
                       {Boolean(formatDisplayPrice(item.price, item.priceUnit, isTicket)) && (
                         <Text style={styles.gridItemPrice}>
                           {formatDisplayPrice(item.price, item.priceUnit, isTicket)}
-                        </Text>
-                      )}
-                      {(Boolean(item.pricePerPlateVeg) || Boolean(item.pricePerPlateNonVeg)) && (
-                        <Text style={styles.gridPlateRateText} numberOfLines={1}>
-                          🥦 ₹{item.pricePerPlateVeg || item.pricePerPlateNonVeg}/plate
                         </Text>
                       )}
                       {(item.capacity || item.maxGuests) ? (
@@ -1490,12 +1382,6 @@ export default function ExploreTab() {
                           fill={isLiked ? '#e11d48' : 'transparent'}
                         />
                       </TouchableOpacity>
-
-                      {/* Rating Badge */}
-                      <View style={styles.cardRatingPill}>
-                        <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
-                        <Text style={styles.cardRatingText}>{item.rating || 4.9}</Text>
-                      </View>
                     </TouchableOpacity>
 
                     {/* Card Body */}
@@ -1536,78 +1422,6 @@ export default function ExploreTab() {
                         </View>
                       )}
 
-                      {/* Dedicated Food Plate Rates Box (for Venues & Catering) */}
-                      {(Boolean(item.pricePerPlateVeg) || Boolean(item.pricePerPlateNonVeg)) && (
-                        <View style={styles.cardPlatesRow}>
-                          {Boolean(item.pricePerPlateVeg) && (
-                            <View style={styles.cardPlateVegBox}>
-                              <View style={styles.vegDot} />
-                              <Text style={styles.cardPlateVegText}>₹{item.pricePerPlateVeg} / veg plate</Text>
-                            </View>
-                          )}
-                          {Boolean(item.pricePerPlateNonVeg) && (
-                            <View style={styles.cardPlateNonVegBox}>
-                              <View style={styles.nonVegDot} />
-                              <Text style={styles.cardPlateNonVegText}>₹{item.pricePerPlateNonVeg} / non-veg</Text>
-                            </View>
-                          )}
-                        </View>
-                      )}
-
-                      {/* Package Combos Inclusions Tag */}
-                      {Array.isArray(item.packages) && item.packages.length > 0 && (
-                        <View style={styles.cardPackageInclusionsRow}>
-                          <Sparkles size={11} color="#b45309" />
-                          <Text style={styles.cardPackageInclusionsText}>
-                            {item.packages.length} Combos Available • Custom Food & Decor
-                          </Text>
-                        </View>
-                      )}
-
-                      {/* Category Specific Feature Badges */}
-                      {(() => {
-                        let p: any = item.amenitiesPolicy;
-                        if (typeof p === 'string') {
-                          try { p = JSON.parse(p); } catch { p = {}; }
-                        }
-                        p = p || {};
-                        const itemType = (item.type || '').toUpperCase();
-                        let badgeStr = '';
-
-                        if (itemType.includes('PHOTO') || p.teamSizePhoto || p.deliverablesPhoto) {
-                          const drone = p.deliverablesPhoto?.hasDrone ?? true;
-                          const album = p.deliverablesPhoto?.albumPages || 40;
-                          badgeStr = `${drone ? '🚁 4K Drone' : '📸 HD Shoot'} • 📖 ${album}p Album`;
-                        } else if (itemType.includes('DJ') || p.soundSetupTier) {
-                          const pyro = Boolean(p.specialFxRates?.coldPyroPrice);
-                          badgeStr = `🎶 Grand Rig • ${pyro ? '🎆 Cold Pyro' : '4h Live Set'}`;
-                        } else if (itemType.includes('CATERING') || p.cuisines) {
-                          const isPureVeg = p.foodType === 'Pure Veg' || (item.pricePerPlateVeg && !item.pricePerPlateNonVeg);
-                          const isNonVegOnly = (item.pricePerPlateNonVeg && !item.pricePerPlateVeg);
-                          const foodLabel = isPureVeg ? '🥦 Pure Veg' : (isNonVegOnly ? '🍗 Non-Veg' : '🥦 Veg & Non-Veg');
-                          badgeStr = `${foodLabel} • 🍽️ Royal Buffet`;
-                        } else if (itemType.includes('MAKEUP') || p.makeupTechnique) {
-                          const doorstep = p.isDoorstepAvailable ? '🚗 Doorstep Visit' : '💄 Studio Visit';
-                          badgeStr = `✨ HD Bridal • ${doorstep}`;
-                        } else if (itemType.includes('PANDIT') || p.supportedCeremonies) {
-                          badgeStr = `🪔 Vedic Rituals • 🕉️ Hawan Samagri`;
-                        } else if (itemType.includes('DECOR') || p.floralType) {
-                          badgeStr = `🌸 Exotic Florals • ✨ Custom Neon`;
-                        } else if (item.itemType !== 'TICKET' && !itemType.includes('TICKET') && !itemType.includes('PASS')) {
-                          const valet = p.valetAvailable ?? true;
-                          const ac = p.centralAc !== false;
-                          const hasPkgs = Array.isArray(item.packages) && item.packages.length > 0;
-                          badgeStr = `${hasPkgs ? `🎁 ${item.packages.length} Packages` : (valet ? '🅿️ Valet Parking' : '🅿️ Parking')} • ${ac ? '❄️ AC Hall' : 'Spacious'}`;
-                        }
-
-                        if (!badgeStr) return null;
-                        return (
-                          <View style={styles.cardCategoryFeatureRow}>
-                            <Text style={styles.cardCategoryFeatureText}>{badgeStr}</Text>
-                          </View>
-                        );
-                      })()}
-
                       {/* Capacity Badge in Item Bar */}
                       {(item.capacity || item.maxGuests) ? (
                         <View style={styles.cardCapacityRow}>
@@ -1622,28 +1436,7 @@ export default function ExploreTab() {
                         </View>
                       ) : null}
 
-                      {/* Celebration Types Pills */}
-                      {item.supportedCelebrations && item.supportedCelebrations.length > 0 ? (
-                        <View style={styles.cardCelebRow}>
-                          {item.supportedCelebrations.slice(0, 3).map((celeb: string) => {
-                            const label =
-                              celeb === 'WEDDING' ? '💍 Wedding' :
-                              celeb === 'BIRTHDAY' ? '🎂 Birthday' :
-                              celeb === 'OFFICE_EVENTS' ? '🏢 Corporate' :
-                              celeb === 'ANNIVERSARY' ? '🥂 Anniversary' :
-                              celeb === 'COCKTAIL_PARTY' ? '🎶 Party' :
-                              celeb === 'FESTIVE' ? '🌸 Festive' :
-                              celeb === 'REUNION' ? '🎓 Reunion' : '🎉 Event';
-                            return (
-                              <View key={celeb} style={styles.cardCelebBadge}>
-                                <Text style={styles.cardCelebText}>{label}</Text>
-                              </View>
-                            );
-                          })}
-                        </View>
-                      ) : null}
-
-                      {/* Dual Action Buttons: Details + Book Now */}
+                      {/* Dual Action Buttons: Details + Reserve */}
                       <View style={styles.cardActionRow}>
                         <TouchableOpacity
                           style={styles.viewDetailBtn}
@@ -1763,8 +1556,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
 
-  // Search & Filter Header
-  searchSection: {
+  // Header Section
+  headerSection: {
     backgroundColor: '#ffffff',
     paddingHorizontal: 20,
     paddingTop: 16,
@@ -1776,7 +1569,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
   },
   pageTitle: {
     fontSize: 26,
@@ -1788,7 +1580,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#64748b',
-    marginTop: 1,
+    marginTop: 2,
   },
   advancedFilterTrigger: {
     flexDirection: 'row',
@@ -1813,85 +1605,114 @@ const styles = StyleSheet.create({
   advancedFilterTriggerTextActive: {
     color: '#ffffff',
   },
-  searchBox: {
+
+  // Celebrations & Events Photo Grid Section
+  celebrationsSection: {
+    backgroundColor: '#ffffff',
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f1f5f9',
+  },
+  sectionHeaderRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#f1f5f9',
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    height: 48,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
     marginBottom: 12,
   },
-  searchIcon: {
-    marginRight: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#0f172a',
-  },
-  clearSearchBtn: {
-    padding: 6,
-  },
-  filterChipsRow: {
-    gap: 8,
-    paddingVertical: 2,
-  },
-  filterChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 12,
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  filterChipActive: {
-    backgroundColor: '#0f172a',
-    borderColor: '#0f172a',
-  },
-  filterChipText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#64748b',
-  },
-  filterChipTextActive: {
-    color: '#ffffff',
-    fontWeight: '800',
-  },
-  activeSummaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 10,
-    gap: 8,
-  },
-  summaryLabel: {
-    fontSize: 10,
+  sectionHeaderTitle: {
+    fontSize: 18,
     fontWeight: '900',
-    color: '#94a3b8',
-    textTransform: 'uppercase',
+    color: '#0f172a',
+    letterSpacing: -0.3,
   },
-  summaryPill: {
-    backgroundColor: '#f1f5f9',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-  },
-  summaryPillText: {
+  sectionHeaderSub: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#334155',
+    fontWeight: '600',
+    color: '#64748b',
+    marginTop: 2,
   },
-  clearAllBtnSecondary: {
-    paddingHorizontal: 6,
-    paddingVertical: 3,
+  clearSelectionBtn: {
+    backgroundColor: '#fff1f2',
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 12,
   },
-  clearAllBtnTextSecondary: {
+  clearSelectionBtnText: {
     fontSize: 11,
     fontWeight: '800',
     color: '#e11d48',
+  },
+  celebrationPhotoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: 12,
+  },
+  celebrationPhotoCard: {
+    width: '48.5%',
+    height: 125,
+    borderRadius: 16,
+    overflow: 'hidden',
+    position: 'relative',
+    backgroundColor: '#0f172a',
+    borderWidth: 1.5,
+    borderColor: '#f1f5f9',
+    elevation: 2,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+  },
+  celebrationPhotoCardActive: {
+    borderColor: '#e11d48',
+    borderWidth: 2,
+    elevation: 4,
+    shadowColor: '#e11d48',
+    shadowOpacity: 0.25,
+  },
+  celebrationCardBgImage: {
+    width: '100%',
+    height: '100%',
+  },
+  celebrationCardDarkOverlay: {
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: 'rgba(15, 23, 42, 0.42)',
+  },
+  celebrationSelectedBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#e11d48',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+    elevation: 3,
+  },
+  celebrationCardContent: {
+    position: 'absolute',
+    bottom: 10,
+    left: 10,
+    right: 10,
+  },
+  celebrationCardTitle: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#ffffff',
+    letterSpacing: -0.2,
+  },
+  celebrationCardSubtitle: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#f8fafc',
+    opacity: 0.9,
+    marginTop: 2,
   },
 
   // Bento Grid

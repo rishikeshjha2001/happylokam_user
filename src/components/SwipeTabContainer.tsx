@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { View, PanResponder } from 'react-native';
+import { View, PanResponder, Dimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 
 interface SwipeTabContainerProps {
@@ -25,9 +25,12 @@ export default function SwipeTabContainer({ currentTab, children }: SwipeTabCont
       onStartShouldSetPanResponderCapture: () => false,
       onMoveShouldSetPanResponderCapture: () => false,
       onMoveShouldSetPanResponder: (_, gestureState) => {
-        const { dx, dy, vx } = gestureState;
-        // Strictly horizontal swipe gesture filter
+        const { dx, dy, vx, x0 } = gestureState;
+        const screenWidth = Dimensions.get('window').width;
+        // Only trigger tab switch when gesture starts near screen edges so inner horizontal carousels can scroll freely
+        const isEdgeSwipe = x0 < 40 || x0 > screenWidth - 40;
         return (
+          isEdgeSwipe &&
           Math.abs(dx) > 50 &&
           Math.abs(dx) > Math.abs(dy) * 2.2 &&
           Math.abs(vx) > 0.3
