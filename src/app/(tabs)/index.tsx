@@ -68,6 +68,10 @@ import {
   getAdminCustomCategories,
 } from '../../services/adminSections';
 import PaymentModal from '../../components/PaymentModal';
+import { getItemCelebrationPhoto } from '../../utils/celebrationPhoto';
+import HappylokamWatermark from '../../components/HappylokamWatermark';
+
+export const getHeroImageSource = () => require('../../../assets/wedding_hero.jpg');
 import SidebarDrawer from '../../components/SidebarDrawer';
 import WalletModal from '../../components/WalletModal';
 import AdminSectionModal from '../../components/AdminSectionModal';
@@ -622,10 +626,6 @@ export default function HomeTab() {
           setCheckoutItem(null);
           return true;
         }
-        if (router.canGoBack()) {
-          router.back();
-          return true;
-        }
         setShowExitDialog(true);
         return true;
       };
@@ -1031,13 +1031,12 @@ export default function HomeTab() {
                       style={styles.cardImageContainer}
                     >
                       {(() => {
-                        const vPhoto = resolvePhotoUri(venue.image || venue.imageUrl || venue.images);
-                        return vPhoto ? (
-                          <Image source={{ uri: vPhoto }} style={styles.cardImage} />
-                        ) : (
-                          <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
-                            <Building2 size={24} color="#cbd5e1" />
-                          </View>
+                        const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(venue);
+                        return (
+                          <>
+                            <Image source={uri ? { uri } : source} style={styles.cardImage} />
+                            <HappylokamWatermark size="small" showCenterCurated={!isVendorPhoto} />
+                          </>
                         );
                       })()}
                       <View style={styles.cardImageOverlay} />
@@ -1058,11 +1057,6 @@ export default function HomeTab() {
                           fill={isLiked ? '#e11d48' : 'transparent'}
                         />
                       </TouchableOpacity>
-
-                      <View style={styles.ratingBadge}>
-                        <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
-                        <Text style={styles.ratingText}>{venue.rating || 4.9}</Text>
-                      </View>
                     </TouchableOpacity>
 
                     <View style={styles.cardContent}>
@@ -1156,13 +1150,12 @@ export default function HomeTab() {
                       style={styles.cardImageContainer}
                     >
                       {(() => {
-                        const cPhoto = resolvePhotoUri(cater.image || cater.imageUrl || cater.images);
-                        return cPhoto ? (
-                          <Image source={{ uri: cPhoto }} style={styles.cardImage} />
-                        ) : (
-                          <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
-                            <Coffee size={24} color="#cbd5e1" />
-                          </View>
+                        const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(cater);
+                        return (
+                          <>
+                            <Image source={uri ? { uri } : source} style={styles.cardImage} />
+                            <HappylokamWatermark size="small" showCenterCurated={!isVendorPhoto} />
+                          </>
                         );
                       })()}
                       <View style={styles.cardImageOverlay} />
@@ -1183,11 +1176,6 @@ export default function HomeTab() {
                           fill={isLiked ? '#e11d48' : 'transparent'}
                         />
                       </TouchableOpacity>
-
-                      <View style={styles.ratingBadge}>
-                        <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
-                        <Text style={styles.ratingText}>{cater.rating || 4.9}</Text>
-                      </View>
                     </TouchableOpacity>
 
                     <View style={styles.cardContent}>
@@ -1280,13 +1268,12 @@ export default function HomeTab() {
                       style={styles.cardImageContainer}
                     >
                       {(() => {
-                        const mPhoto = resolvePhotoUri(mehndi.image || mehndi.imageUrl || mehndi.images);
-                        return mPhoto ? (
-                          <Image source={{ uri: mPhoto }} style={styles.cardImage} />
-                        ) : (
-                          <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
-                            <Sparkles size={24} color="#cbd5e1" />
-                          </View>
+                        const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(mehndi);
+                        return (
+                          <>
+                            <Image source={uri ? { uri } : source} style={styles.cardImage} />
+                            <HappylokamWatermark size="small" showCenterCurated={!isVendorPhoto} />
+                          </>
                         );
                       })()}
                       <View style={styles.cardImageOverlay} />
@@ -1307,11 +1294,6 @@ export default function HomeTab() {
                           fill={isLiked ? '#e11d48' : 'transparent'}
                         />
                       </TouchableOpacity>
-
-                      <View style={styles.ratingBadge}>
-                        <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
-                        <Text style={styles.ratingText}>{mehndi.rating || 5.0}</Text>
-                      </View>
                     </TouchableOpacity>
 
                     <View style={styles.cardContent}>
@@ -1399,13 +1381,12 @@ export default function HomeTab() {
                         style={styles.cardImageContainer}
                       >
                         {(() => {
-                          const recPhoto = resolvePhotoUri(it.image);
-                          return recPhoto ? (
-                            <Image source={{ uri: recPhoto }} style={styles.cardImage} />
-                          ) : (
-                            <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
-                              <Sparkles size={24} color="#cbd5e1" />
-                            </View>
+                          const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(it);
+                          return (
+                            <>
+                              <Image source={uri ? { uri } : source} style={styles.cardImage} />
+                              <HappylokamWatermark size="small" showCenterCurated={!isVendorPhoto} />
+                            </>
                           );
                         })()}
                         <View style={styles.cardImageOverlay} />
@@ -1433,11 +1414,6 @@ export default function HomeTab() {
                             fill={isLiked ? '#e11d48' : 'transparent'}
                           />
                         </TouchableOpacity>
-
-                        <View style={styles.ratingBadge}>
-                          <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
-                          <Text style={styles.ratingText}>{it.rating || 4.9}</Text>
-                        </View>
                       </TouchableOpacity>
 
                       <View style={styles.cardContent}>
@@ -1619,13 +1595,12 @@ export default function HomeTab() {
                         style={styles.cardImageContainer}
                       >
                         {(() => {
-                          const secPhoto = resolvePhotoUri(it.image || (it as any).imageUrl || (it as any).images);
-                          return secPhoto ? (
-                            <Image source={{ uri: secPhoto }} style={styles.cardImage} />
-                          ) : (
-                            <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
-                              <Sparkles size={24} color="#cbd5e1" />
-                            </View>
+                          const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(it);
+                          return (
+                            <>
+                              <Image source={uri ? { uri } : source} style={styles.cardImage} />
+                              <HappylokamWatermark size="small" showCenterCurated={!isVendorPhoto} />
+                            </>
                           );
                         })()}
                         <View style={styles.cardImageOverlay} />
@@ -1653,11 +1628,6 @@ export default function HomeTab() {
                             fill={isLiked ? '#e11d48' : 'transparent'}
                           />
                         </TouchableOpacity>
-
-                        <View style={styles.ratingBadge}>
-                          <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
-                          <Text style={styles.ratingText}>{it.rating}</Text>
-                        </View>
                       </TouchableOpacity>
 
                       <View style={styles.cardContent}>
@@ -1791,13 +1761,12 @@ export default function HomeTab() {
                         style={styles.cardImageContainer}
                       >
                         {(() => {
-                          const pkgPhoto = resolvePhotoUri(pkg.image || (pkg as any).imageUrl || (pkg as any).images);
-                          return pkgPhoto ? (
-                            <Image source={{ uri: pkgPhoto }} style={styles.cardImage} />
-                          ) : (
-                            <View style={[styles.cardImage as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
-                              <Sparkles size={24} color="#cbd5e1" />
-                            </View>
+                          const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(pkg);
+                          return (
+                            <>
+                              <Image source={uri ? { uri } : source} style={styles.cardImage} />
+                              <HappylokamWatermark size="small" showCenterCurated={!isVendorPhoto} />
+                            </>
                           );
                         })()}
                         <View style={styles.cardImageOverlay} />
@@ -1819,11 +1788,6 @@ export default function HomeTab() {
                             fill={isLiked ? '#e11d48' : 'transparent'}
                           />
                         </TouchableOpacity>
-
-                        <View style={styles.ratingBadge}>
-                          <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
-                          <Text style={styles.ratingText}>{pkg.rating}</Text>
-                        </View>
                       </TouchableOpacity>
 
                       <View style={styles.cardContent}>
@@ -3043,14 +3007,15 @@ const styles = StyleSheet.create({
     width: 275,
     backgroundColor: '#ffffff',
     borderRadius: 22,
-    borderWidth: 1,
-    borderColor: '#f1f5f9',
+    borderWidth: 1.2,
+    borderColor: 'rgba(255, 255, 255, 0.95)',
+    borderTopColor: '#ffffff',
     overflow: 'hidden',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.04,
-    shadowRadius: 14,
-    elevation: 3,
+    shadowColor: '#090d16',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    elevation: 7,
   },
   cardImageContainer: {
     width: '100%',

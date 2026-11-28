@@ -1325,7 +1325,7 @@ export default function ItemDetailScreen() {
           <View style={[styles.topBar, { top: insets.top + 8 }]}>
             <TouchableOpacity
               style={styles.iconCircle}
-              onPress={() => router.back()}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/explore'))}
               activeOpacity={0.8}
             >
               <ArrowLeft size={20} color="#0f172a" />

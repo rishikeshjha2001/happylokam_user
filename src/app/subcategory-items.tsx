@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, router } from 'expo-router';
+import Svg, { Defs, LinearGradient as SvgLinearGradient, Stop, Rect } from 'react-native-svg';
 import {
   ArrowLeft,
   Search,
@@ -38,6 +39,8 @@ import { calculateDistanceKm, formatDistance } from '../utils/distance';
 import PaymentModal from '../components/PaymentModal';
 import AdvancedFilterModal, { DEFAULT_FILTERS, FilterState } from '../components/AdvancedFilterModal';
 import { resolvePhotoUri } from '../utils/photo';
+import { getItemCelebrationPhoto } from '../utils/celebrationPhoto';
+import HappylokamWatermark from '../components/HappylokamWatermark';
 import MLRecommendation from '../services/mlRecommendationEngine';
 import {
   OCCASION_HIERARCHIES,
@@ -179,12 +182,24 @@ export default function SubCategoryItemsScreen() {
     }).catch(() => {});
 
     const onBackPress = () => {
-      router.back();
+      if (router.canGoBack()) {
+        router.back();
+      } else {
+        router.replace('/(tabs)/explore');
+      }
       return true;
     };
     const backSub = BackHandler.addEventListener('hardwareBackPress', onBackPress);
     return () => backSub.remove();
   }, []);
+
+  const handleSafeBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)/explore');
+    }
+  };
 
   const toggleLike = async (item: any) => {
     try {
@@ -574,7 +589,7 @@ export default function SubCategoryItemsScreen() {
       {/* Top Navigation Bar */}
       <View style={styles.topBar}>
         <TouchableOpacity
-          onPress={() => router.back()}
+          onPress={handleSafeBack}
           style={styles.backButton}
           activeOpacity={0.7}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -654,7 +669,7 @@ export default function SubCategoryItemsScreen() {
               <Text style={styles.headerSubcatTitle}>{subCategoryLabel}</Text>
               <View style={styles.activePill}>
                 <Check size={9} color="#ffffff" strokeWidth={3} />
-                <Text style={styles.activePillText}>Selected</Text>
+                <Text style={styles.activePillText}>Curated</Text>
               </View>
             </View>
             <Text style={styles.headerSubcatTagline} numberOfLines={1}>
@@ -667,27 +682,6 @@ export default function SubCategoryItemsScreen() {
           </View>
         </View>
       </View>
-
-      {/* Search Bar */}
-      <View style={styles.searchContainer}>
-        <View style={styles.searchInputWrap}>
-          <Search size={18} color="#94a3b8" />
-          <TextInput
-            style={styles.searchInput}
-            placeholder={`Search in ${subCategoryLabel}...`}
-            placeholderTextColor="#94a3b8"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <X size={16} color="#94a3b8" />
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-
-
 
       {/* Main Items Scroll Feed */}
       {isLoading ? (
@@ -728,67 +722,86 @@ export default function SubCategoryItemsScreen() {
               {filteredItems.map((item) => {
                 const isLiked = likedIds.includes(item.id);
                 const isTicket = item.itemType === 'TICKET' || (item.type?.toLowerCase().includes('ticket') || item.type?.toLowerCase().includes('pass'));
-                const photoUri = resolvePhotoUri(item.image || item.imageUrl || item.images);
+                const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(item);
 
                 return (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={styles.gridCard}
-                    onPress={() => handleOpenDetail(item)}
-                    activeOpacity={0.88}
-                  >
-                    <View style={styles.gridCardMedia}>
-                      {photoUri ? (
-                        <Image source={{ uri: photoUri }} style={styles.gridCardImg} />
-                      ) : (
-                        <View style={[styles.gridCardImg, { backgroundColor: '#f1f5f9', justifyContent: 'center', alignItems: 'center' }]}>
-                          <Sparkles size={20} color="#cbd5e1" />
-                        </View>
-                      )}
-                      <View style={styles.ratingBadgeMini}>
-                        <Star size={10} color="#f59e0b" fill="#f59e0b" />
-                        <Text style={styles.ratingBadgeMiniText}>{item.rating || 4.9}</Text>
-                      </View>
-                      <TouchableOpacity
-                        style={styles.wishlistMiniBtn}
-                        onPress={() => toggleLike(item)}
-                        activeOpacity={0.8}
-                      >
-                        <Heart
-                          size={13}
-                          color={isLiked ? '#e11d48' : '#ffffff'}
-                          fill={isLiked ? '#e11d48' : 'transparent'}
-                        />
-                      </TouchableOpacity>
-                    </View>
+                  <View key={item.id} style={styles.gridCardOuter}>
+                    <TouchableOpacity
+                      style={styles.gridCard}
+                      onPress={() => handleOpenDetail(item)}
+                      activeOpacity={0.88}
+                    >
+                      <View style={styles.gridCardMedia}>
+                        <Image source={uri ? { uri } : source} style={styles.gridCardImg} />
+                        <View style={styles.cardCoverOverlay} />
 
-                    <View style={styles.gridCardInfo}>
-                      <Text style={styles.gridItemType} numberOfLines={1}>
-                        {item.type || 'Celebration'}
-                      </Text>
-                      <Text style={styles.gridItemTitle} numberOfLines={1}>
-                        {item.title || item.name}
-                      </Text>
-                      {Boolean(formatDisplayPrice(item.price, item.priceUnit, isTicket)) && (
-                        <Text style={styles.gridItemPrice}>
-                          {formatDisplayPrice(item.price, item.priceUnit, isTicket)}
-                        </Text>
-                      )}
-                      {Boolean(item.pricePerPlateVeg) && (
-                        <Text style={styles.gridPlateRate} numberOfLines={1}>
-                          🥦 ₹{item.pricePerPlateVeg}/plate
-                        </Text>
-                      )}
-                      {item.location ? (
-                        <View style={styles.gridLocRow}>
-                          <MapPin size={10} color="#94a3b8" />
-                          <Text style={styles.gridLocText} numberOfLines={1}>
-                            {item.location}
-                          </Text>
+                        {/* 3D Top Reflection Gloss Highlight */}
+                        <View style={styles.reflectionGlossOverlay} pointerEvents="none">
+                          <Svg height="60" width="100%" style={(StyleSheet.absoluteFill as any)}>
+                            <Defs>
+                              <SvgLinearGradient id={`gridGloss_${item.id}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                                <Stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
+                                <Stop offset="45%" stopColor="#ffffff" stopOpacity="0.12" />
+                                <Stop offset="100%" stopColor="#ffffff" stopOpacity="0.0" />
+                              </SvgLinearGradient>
+                            </Defs>
+                            <Rect x="0" y="0" width="100%" height="60" fill={`url(#gridGloss_${item.id})`} />
+                          </Svg>
                         </View>
-                      ) : null}
-                    </View>
-                  </TouchableOpacity>
+
+                        {/* Official happylokam ✨ Watermark Badge */}
+                        <View style={styles.happylokamWatermarkBadgeMini} pointerEvents="none">
+                          <View style={styles.watermarkGlassMini}>
+                            <Text style={styles.watermarkBrandTextMini}>
+                              happy<Text style={styles.watermarkBrandAccent}>lokam</Text>
+                            </Text>
+                            <Sparkles size={8} color="#f43f5e" style={{ marginLeft: 2 }} />
+                          </View>
+                        </View>
+
+                        {/* Curated Center Stamp when fallback is shown */}
+                        {!isVendorPhoto && (
+                          <View style={styles.watermarkCuratedBadgeMini} pointerEvents="none">
+                            <Text style={styles.watermarkCuratedBrandMini}>
+                              happy<Text style={{ color: '#fb7185' }}>lokam</Text> ✨
+                            </Text>
+                          </View>
+                        )}
+
+                        {/* Wishlist */}
+                        <TouchableOpacity
+                          style={styles.wishlistMiniBtn}
+                          onPress={() => toggleLike(item)}
+                          activeOpacity={0.8}
+                        >
+                          <Heart
+                            size={13}
+                            color={isLiked ? '#e11d48' : '#ffffff'}
+                            fill={isLiked ? '#e11d48' : 'transparent'}
+                          />
+                        </TouchableOpacity>
+                      </View>
+
+                      <View style={styles.gridCardInfo}>
+                        <Text style={styles.gridItemTitle} numberOfLines={1}>
+                          {item.title || item.name}
+                        </Text>
+                        {Boolean(formatDisplayPrice(item.price, item.priceUnit, isTicket)) && (
+                          <Text style={styles.gridItemPrice}>
+                            {formatDisplayPrice(item.price, item.priceUnit, isTicket)}
+                          </Text>
+                        )}
+                        {item.location ? (
+                          <View style={styles.gridLocRow}>
+                            <MapPin size={10} color="#e11d48" />
+                            <Text style={styles.gridLocText} numberOfLines={1}>
+                              {item.location}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    </TouchableOpacity>
+                  </View>
                 );
               })}
             </View>
@@ -797,132 +810,119 @@ export default function SubCategoryItemsScreen() {
               {filteredItems.map((item) => {
                 const isLiked = likedIds.includes(item.id);
                 const isTicket = item.itemType === 'TICKET' || (item.type?.toLowerCase().includes('ticket') || item.type?.toLowerCase().includes('pass'));
-                const cornerTag = item.cornerTag || item.tag || item.badge;
-                const photoUri = resolvePhotoUri(item.image || item.imageUrl || item.images);
+                const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(item);
 
                 return (
-                  <View key={item.id} style={styles.listCard}>
-                    <TouchableOpacity
-                      activeOpacity={0.9}
-                      onPress={() => handleOpenDetail(item)}
-                      style={styles.listCardCover}
-                    >
-                      {photoUri ? (
-                        <Image source={{ uri: photoUri }} style={styles.listCardImg} />
-                      ) : (
-                        <View style={[styles.listCardImg, { backgroundColor: '#f1f5f9', justifyContent: 'center', alignItems: 'center' }]}>
-                          <Sparkles size={28} color="#cbd5e1" />
-                        </View>
-                      )}
-                      <View style={styles.cardCoverOverlay} />
-
-                      {/* Top Left Tag */}
-                      <View style={styles.cardTypePill}>
-                        {isTicket ? <Ticket size={11} color="#ffffff" /> : <Calendar size={11} color="#ffffff" />}
-                        <Text style={styles.cardTypePillText}>{isTicket ? 'DIGITAL PASS' : 'RESERVATION'}</Text>
-                      </View>
-
-                      {/* Top Right Corner Tag */}
-                      {Boolean(cornerTag) && (
-                        <View style={styles.cardCornerTagPill}>
-                          <Sparkles size={10} color="#ffffff" />
-                          <Text style={styles.cardCornerTagText}>{cornerTag}</Text>
-                        </View>
-                      )}
-
-                      {/* Wishlist */}
+                  <View key={item.id} style={styles.listCardOuter}>
+                    <View style={styles.listCard}>
                       <TouchableOpacity
-                        style={styles.cardLikeBtn}
-                        onPress={() => toggleLike(item)}
-                        activeOpacity={0.8}
+                        activeOpacity={0.9}
+                        onPress={() => handleOpenDetail(item)}
+                        style={styles.listCardCover}
                       >
-                        <Heart
-                          size={15}
-                          color={isLiked ? '#e11d48' : '#ffffff'}
-                          fill={isLiked ? '#e11d48' : 'transparent'}
-                        />
-                      </TouchableOpacity>
+                        <Image source={uri ? { uri } : source} style={styles.listCardImg} />
+                        <View style={styles.cardCoverOverlay} />
 
-                      {/* Rating Badge */}
-                      <View style={styles.cardRatingPill}>
-                        <Star size={11} color="#f59e0b" fill="#f59e0b" style={{ marginRight: 3 }} />
-                        <Text style={styles.cardRatingText}>{item.rating || 4.9}</Text>
-                      </View>
-                    </TouchableOpacity>
-
-                    {/* Card Body */}
-                    <View style={styles.listCardBody}>
-                      <View style={styles.cardTypeRow}>
-                        <View style={styles.typeTag}>
-                          <Text style={styles.typeTagText}>{item.type || 'Celebration'}</Text>
+                        {/* 3D Top Reflection Gloss Highlight */}
+                        <View style={styles.reflectionGlossOverlay} pointerEvents="none">
+                          <Svg height="75" width="100%" style={(StyleSheet.absoluteFill as any)}>
+                            <Defs>
+                              <SvgLinearGradient id={`cardGloss_${item.id}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                                <Stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
+                                <Stop offset="40%" stopColor="#ffffff" stopOpacity="0.12" />
+                                <Stop offset="100%" stopColor="#ffffff" stopOpacity="0.0" />
+                              </SvgLinearGradient>
+                            </Defs>
+                            <Rect x="0" y="0" width="100%" height="75" fill={`url(#cardGloss_${item.id})`} />
+                          </Svg>
                         </View>
-                        {Boolean(formatDisplayPrice(item.price, item.priceUnit, isTicket)) && (
-                          <Text style={styles.cardPriceText}>
-                            {formatDisplayPrice(item.price, item.priceUnit, isTicket)}
-                          </Text>
-                        )}
-                      </View>
 
-                      <TouchableOpacity onPress={() => handleOpenDetail(item)} activeOpacity={0.8}>
-                        <Text style={styles.itemTitle} numberOfLines={1}>
-                          {item.title || item.name}
-                        </Text>
-                        {item.subtitle ? (
-                          <Text style={styles.itemSubtitle} numberOfLines={1}>
-                            {item.subtitle}
-                          </Text>
-                        ) : null}
-                      </TouchableOpacity>
-
-                      {item.location && (
-                        <View style={styles.itemLocRow}>
-                          <MapPin size={12} color="#e11d48" />
-                          <Text style={styles.itemLocText} numberOfLines={1}>
-                            {item.location}
-                          </Text>
-                          {userCoords && item.latitude && item.longitude ? (
-                            <Text style={styles.distanceInlineText}>
-                              • {formatDistance(calculateDistanceKm(userCoords.latitude, userCoords.longitude, item.latitude, item.longitude))}
+                        {/* Official happylokam ✨ Watermark Badge */}
+                        <View style={styles.happylokamWatermarkBadge} pointerEvents="none">
+                          <View style={styles.watermarkGlass}>
+                            <Text style={styles.watermarkBrandText}>
+                              happy<Text style={styles.watermarkBrandAccent}>lokam</Text>
                             </Text>
-                          ) : null}
+                            <Sparkles size={11} color="#f43f5e" style={{ marginLeft: 3 }} />
+                          </View>
                         </View>
-                      )}
 
-                      {/* Food Plate Rates */}
-                      {(Boolean(item.pricePerPlateVeg) || Boolean(item.pricePerPlateNonVeg)) && (
-                        <View style={styles.cardPlatesRow}>
-                          {Boolean(item.pricePerPlateVeg) && (
-                            <View style={styles.cardPlateVegBox}>
-                              <View style={styles.vegDot} />
-                              <Text style={styles.cardPlateVegText}>₹{item.pricePerPlateVeg} / veg</Text>
-                            </View>
-                          )}
-                          {Boolean(item.pricePerPlateNonVeg) && (
-                            <View style={styles.cardPlateNonVegBox}>
-                              <View style={styles.nonVegDot} />
-                              <Text style={styles.cardPlateNonVegText}>₹{item.pricePerPlateNonVeg} / non-veg</Text>
-                            </View>
-                          )}
-                        </View>
-                      )}
+                        {/* Curated Celebration Center Watermark Stamp */}
+                        {!isVendorPhoto && (
+                          <View style={styles.watermarkCuratedBadge} pointerEvents="none">
+                            <Text style={styles.watermarkCuratedBrand}>
+                              happy<Text style={{ color: '#fb7185' }}>lokam</Text> ✨
+                            </Text>
+                            <Text style={styles.watermarkCuratedTag}>CURATED CELEBRATION</Text>
+                          </View>
+                        )}
 
-                      {/* Action Row: Book Now & View Details */}
-                      <View style={styles.cardActionRow}>
+                        {/* Wishlist */}
                         <TouchableOpacity
-                          style={styles.detailOutlineBtn}
-                          onPress={() => handleOpenDetail(item)}
+                          style={styles.cardLikeBtn}
+                          onPress={() => toggleLike(item)}
                           activeOpacity={0.8}
                         >
-                          <Text style={styles.detailOutlineBtnText}>View Details</Text>
+                          <Heart
+                            size={15}
+                            color={isLiked ? '#e11d48' : '#ffffff'}
+                            fill={isLiked ? '#e11d48' : 'transparent'}
+                          />
+                        </TouchableOpacity>
+                      </TouchableOpacity>
+
+                      {/* 3D Card Body */}
+                      <View style={styles.listCardBody}>
+                        <TouchableOpacity onPress={() => handleOpenDetail(item)} activeOpacity={0.8}>
+                          <View style={styles.cardHeaderRow}>
+                            <Text style={styles.itemTitle} numberOfLines={1}>
+                              {item.title || item.name}
+                            </Text>
+                            {Boolean(formatDisplayPrice(item.price, item.priceUnit, isTicket)) && (
+                              <Text style={styles.cardPriceText}>
+                                {formatDisplayPrice(item.price, item.priceUnit, isTicket)}
+                              </Text>
+                            )}
+                          </View>
+                          {item.subtitle ? (
+                            <Text style={styles.itemSubtitle} numberOfLines={1}>
+                              {item.subtitle}
+                            </Text>
+                          ) : null}
                         </TouchableOpacity>
 
-                        <TouchableOpacity
-                          style={styles.bookNowBtn}
-                          onPress={() => handleBookNow(item)}
-                          activeOpacity={0.85}
-                        >
-                          <Text style={styles.bookNowBtnText}>Book Now</Text>
-                        </TouchableOpacity>
+                        {item.location && (
+                          <View style={styles.itemLocRow}>
+                            <MapPin size={12} color="#e11d48" />
+                            <Text style={styles.itemLocText} numberOfLines={1}>
+                              {item.location}
+                            </Text>
+                            {userCoords && item.latitude && item.longitude ? (
+                              <Text style={styles.distanceInlineText}>
+                                • {formatDistance(calculateDistanceKm(userCoords.latitude, userCoords.longitude, item.latitude, item.longitude))}
+                              </Text>
+                            ) : null}
+                          </View>
+                        )}
+
+                        {/* Action Row: Book Now & View Details */}
+                        <View style={styles.cardActionRow}>
+                          <TouchableOpacity
+                            style={styles.detailOutlineBtn}
+                            onPress={() => handleOpenDetail(item)}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={styles.detailOutlineBtnText}>View Details</Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={styles.bookNowBtn}
+                            onPress={() => handleBookNow(item)}
+                            activeOpacity={0.85}
+                          >
+                            <Text style={styles.bookNowBtnText}>Book Now</Text>
+                          </TouchableOpacity>
+                        </View>
                       </View>
                     </View>
                   </View>
@@ -1198,26 +1198,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
   },
-  // List View Cards
+  // 3D List View Cards
   listWrap: {
-    gap: 16,
+    gap: 18,
+  },
+  listCardOuter: {
+    backgroundColor: '#ffffff',
+    borderRadius: 22,
+    marginHorizontal: 1,
+    marginBottom: 6,
+    shadowColor: '#090d16',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.16,
+    shadowRadius: 20,
+    elevation: 8,
   },
   listCard: {
     backgroundColor: '#ffffff',
-    borderRadius: 18,
+    borderRadius: 22,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#f1f5f9',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    borderWidth: 1.2,
+    borderColor: 'rgba(255, 255, 255, 0.95)',
+    borderTopColor: '#ffffff',
   },
   listCardCover: {
-    height: 170,
+    height: 185,
     position: 'relative',
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#0f172a',
   },
   listCardImg: {
     width: '100%',
@@ -1225,259 +1232,248 @@ const styles = StyleSheet.create({
     resizeMode: 'cover',
   },
   cardCoverOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.12)',
+    ...(StyleSheet.absoluteFill as any),
+    backgroundColor: 'rgba(15, 23, 42, 0.14)',
   },
-  cardTypePill: {
+  reflectionGlossOverlay: {
     position: 'absolute',
-    top: 10,
-    left: 10,
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 75,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    overflow: 'hidden',
+  },
+  happylokamWatermarkBadge: {
+    position: 'absolute',
+    bottom: 12,
+    left: 12,
+    zIndex: 10,
+  },
+  watermarkGlass: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    gap: 4,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    paddingHorizontal: 10,
+    paddingVertical: 4.5,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
   },
-  cardTypePillText: {
+  watermarkBrandText: {
     color: '#ffffff',
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
-  cardCornerTagPill: {
+  watermarkBrandAccent: {
+    color: '#fb7185',
+    fontWeight: '900',
+  },
+  watermarkCuratedBadge: {
     position: 'absolute',
-    bottom: 10,
-    left: 10,
-    flexDirection: 'row',
+    top: '36%',
+    left: 0,
+    right: 0,
     alignItems: 'center',
-    backgroundColor: 'rgba(225, 29, 72, 0.9)',
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 6,
-    gap: 3,
+    justifyContent: 'center',
+    zIndex: 5,
   },
-  cardCornerTagText: {
-    color: '#ffffff',
-    fontSize: 9,
-    fontWeight: '700',
+  watermarkCuratedBrand: {
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontSize: 16,
+    fontWeight: '900',
+    letterSpacing: 1,
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
+  },
+  watermarkCuratedTag: {
+    color: 'rgba(255, 255, 255, 0.75)',
+    fontSize: 8.5,
+    fontWeight: '800',
+    letterSpacing: 2,
+    marginTop: 2,
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   cardLikeBtn: {
     position: 'absolute',
-    top: 10,
-    right: 10,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    top: 12,
+    right: 12,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  cardRatingPill: {
-    position: 'absolute',
-    bottom: 10,
-    right: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-  },
-  cardRatingText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#0f172a',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.25)',
   },
   listCardBody: {
-    padding: 14,
+    padding: 16,
+    backgroundColor: '#ffffff',
   },
-  cardTypeRow: {
+  cardHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  typeTag: {
-    backgroundColor: '#fff1f2',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  typeTagText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#e11d48',
-    textTransform: 'uppercase',
-  },
-  cardPriceText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0f172a',
+    gap: 8,
   },
   itemTitle: {
-    fontSize: 16,
+    fontSize: 16.5,
     fontWeight: '800',
     color: '#0f172a',
-    marginTop: 2,
+    flex: 1,
+  },
+  cardPriceText: {
+    fontSize: 14.5,
+    fontWeight: '900',
+    color: '#e11d48',
   },
   itemSubtitle: {
-    fontSize: 12,
+    fontSize: 12.5,
     color: '#64748b',
-    marginTop: 2,
+    marginTop: 3,
   },
   itemLocRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 6,
+    marginTop: 8,
     gap: 4,
   },
   itemLocText: {
-    fontSize: 11,
+    fontSize: 11.5,
     color: '#64748b',
     flex: 1,
   },
   distanceInlineText: {
-    fontSize: 11,
+    fontSize: 11.5,
     fontWeight: '600',
     color: '#e11d48',
-  },
-  cardPlatesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 8,
-  },
-  cardPlateVegBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f0fdf4',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#bbf7d0',
-    gap: 4,
-  },
-  vegDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#16a34a',
-  },
-  cardPlateVegText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#15803d',
-  },
-  cardPlateNonVegBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff1f2',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: '#fecdd3',
-    gap: 4,
-  },
-  nonVegDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#e11d48',
-  },
-  cardPlateNonVegText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#be123c',
   },
   cardActionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 12,
+    gap: 12,
+    marginTop: 14,
   },
   detailOutlineBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 12,
+    paddingVertical: 11,
+    borderRadius: 14,
     borderWidth: 1.5,
     borderColor: '#e2e8f0',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ffffff',
+    backgroundColor: '#f8fafc',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   detailOutlineBtnText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
     color: '#334155',
   },
   bookNowBtn: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 12,
+    flex: 1.2,
+    paddingVertical: 11,
+    borderRadius: 14,
     backgroundColor: '#e11d48',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#e11d48',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 5,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.35)',
   },
   bookNowBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 13,
+    fontWeight: '800',
     color: '#ffffff',
+    letterSpacing: 0.3,
   },
-  // Grid View Cards
+  // 3D Grid View Cards
   gridWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    rowGap: 12,
+    rowGap: 14,
   },
-  gridCard: {
+  gridCardOuter: {
     width: '48.5%',
     backgroundColor: '#ffffff',
-    borderRadius: 14,
+    borderRadius: 16,
+    shadowColor: '#090d16',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  gridCard: {
+    width: '100%',
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#f1f5f9',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 1,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
   },
   gridCardMedia: {
-    height: 120,
+    height: 125,
     position: 'relative',
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#0f172a',
   },
   gridCardImg: {
     width: '100%',
     height: '100%',
     resizeMode: 'cover',
   },
-  ratingBadgeMini: {
+  happylokamWatermarkBadgeMini: {
     position: 'absolute',
     bottom: 6,
     left: 6,
+    zIndex: 10,
+  },
+  watermarkGlassMini: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    borderRadius: 6,
-    gap: 2,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    paddingHorizontal: 6,
+    paddingVertical: 2.5,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
   },
-  ratingBadgeMiniText: {
+  watermarkBrandTextMini: {
+    color: '#ffffff',
     fontSize: 9,
     fontWeight: '800',
-    color: '#0f172a',
+  },
+  watermarkCuratedBadgeMini: {
+    position: 'absolute',
+    top: '36%',
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 5,
+  },
+  watermarkCuratedBrandMini: {
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontSize: 12,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   wishlistMiniBtn: {
     position: 'absolute',
@@ -1491,31 +1487,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   gridCardInfo: {
-    padding: 8,
-  },
-  gridItemType: {
-    fontSize: 9,
-    fontWeight: '700',
-    color: '#e11d48',
-    textTransform: 'uppercase',
+    padding: 10,
   },
   gridItemTitle: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '800',
     color: '#0f172a',
-    marginTop: 2,
   },
   gridItemPrice: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#0f172a',
-    marginTop: 2,
-  },
-  gridPlateRate: {
-    fontSize: 9,
-    color: '#15803d',
-    fontWeight: '600',
-    marginTop: 1,
+    fontSize: 11.5,
+    fontWeight: '900',
+    color: '#e11d48',
+    marginTop: 3,
   },
   gridLocRow: {
     flexDirection: 'row',
@@ -1524,8 +1507,8 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   gridLocText: {
-    fontSize: 9,
-    color: '#94a3b8',
+    fontSize: 9.5,
+    color: '#64748b',
     flex: 1,
   },
 });

@@ -48,6 +48,8 @@ import WalletModal from '../../components/WalletModal';
 import OtaSync from '../../services/otaSync';
 import SwipeTabContainer from '../../components/SwipeTabContainer';
 import { resolvePhotoUri } from '../../utils/photo';
+import { getItemCelebrationPhoto } from '../../utils/celebrationPhoto';
+import HappylokamWatermark from '../../components/HappylokamWatermark';
 import MLRecommendation from '../../services/mlRecommendationEngine';
 import {
   detectOccasion,
@@ -1292,13 +1294,12 @@ export default function ExploreTab() {
                   >
                     <View style={styles.gridCardCover}>
                       {(() => {
-                        const gridPhoto = resolvePhotoUri(item.image || item.imageUrl || item.images);
-                        return gridPhoto ? (
-                          <Image source={{ uri: gridPhoto }} style={styles.gridCardImg} />
-                        ) : (
-                          <View style={[styles.gridCardImg as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
-                            <Sparkles size={20} color="#cbd5e1" />
-                          </View>
+                        const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(item);
+                        return (
+                          <>
+                            <Image source={uri ? { uri } : source} style={styles.gridCardImg} />
+                            <HappylokamWatermark size="small" showCenterCurated={!isVendorPhoto} />
+                          </>
                         );
                       })()}
                       <TouchableOpacity
@@ -1339,13 +1340,12 @@ export default function ExploreTab() {
                       style={styles.cardCover}
                     >
                       {(() => {
-                        const listPhoto = resolvePhotoUri(item.image || item.imageUrl || item.images);
-                        return listPhoto ? (
-                          <Image source={{ uri: listPhoto }} style={styles.cardImg} />
-                        ) : (
-                          <View style={[styles.cardImg as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
-                            <Sparkles size={28} color="#cbd5e1" />
-                          </View>
+                        const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(item);
+                        return (
+                          <>
+                            <Image source={uri ? { uri } : source} style={styles.cardImg} />
+                            <HappylokamWatermark size="medium" showCenterCurated={!isVendorPhoto} />
+                          </>
                         );
                       })()}
                       <View style={styles.cardCoverOverlay} />
