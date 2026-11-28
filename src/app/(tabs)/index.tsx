@@ -818,8 +818,7 @@ export default function HomeTab() {
 
           <View style={styles.headerCenterCol}>
             <View style={styles.brandRow}>
-              <Text style={styles.brandText}>happy<Text style={styles.brandAccent}>lokam</Text></Text>
-              <Sparkles size={14} color="#e11d48" style={{ marginLeft: 3 }} />
+              <Text style={styles.brandText}>happylokam</Text>
             </View>
             <TouchableOpacity
               style={styles.cleanLocationPill}
@@ -879,25 +878,7 @@ export default function HomeTab() {
           {/* ============================================================== */}
           {/* 1. ANIMATED CELEBRATIONS & EVENTS CAROUSEL (CENTER ENLARGED)  */}
           {/* ============================================================== */}
-          <View style={{ marginTop: 14, marginBottom: 10 }}>
-            <View style={styles.sectionHeaderRow}>
-              <View>
-                <View style={[styles.secCustomTagPill, { backgroundColor: '#ffe4e6', borderColor: '#fecdd3' }]}>
-                  <Text style={[styles.secCustomTagText, { color: '#e11d48' }]}>✨ CELEBRATE WITH HAPPYLOKAM</Text>
-                </View>
-                <Text style={styles.sectionTitle}>Celebrations & Events</Text>
-                <Text style={styles.sectionSubtitle}>Handcrafted venues, dining & services for your event</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.viewAllRow}
-                onPress={() => router.push({ pathname: '/(tabs)/explore', params: { category: 'All' } })}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.viewAllText}>Explore All</Text>
-                <ChevronRight size={14} color="#e11d48" />
-              </TouchableOpacity>
-            </View>
-
+          <View style={{ marginTop: 10, marginBottom: 10 }}>
             {(() => {
               const CELEB_CARD_WIDTH = Math.round(width * 0.44);
               const CELEB_CARD_MARGIN = 14;
@@ -958,8 +939,8 @@ export default function HomeTab() {
                           style={styles.celebOccasionCardAnimated}
                           onPress={() =>
                             router.push({
-                              pathname: '/(tabs)/explore',
-                              params: { celebration: celeb.id },
+                              pathname: '/subcategories',
+                              params: { celebration: celeb.id, title: celeb.label },
                             })
                           }
                           activeOpacity={0.9}
@@ -2034,9 +2015,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   brandText: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: '900',
-    color: '#0f172a',
+    color: '#e11d48',
     letterSpacing: -0.5,
   },
   brandAccent: {

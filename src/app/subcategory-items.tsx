@@ -749,13 +749,12 @@ export default function SubCategoryItemsScreen() {
                           </Svg>
                         </View>
 
-                        {/* Official happylokam ✨ Watermark Badge */}
+                        {/* Official happylokam Watermark Badge */}
                         <View style={styles.happylokamWatermarkBadgeMini} pointerEvents="none">
                           <View style={styles.watermarkGlassMini}>
                             <Text style={styles.watermarkBrandTextMini}>
-                              happy<Text style={styles.watermarkBrandAccent}>lokam</Text>
+                              happylokam
                             </Text>
-                            <Sparkles size={8} color="#f43f5e" style={{ marginLeft: 2 }} />
                           </View>
                         </View>
 
@@ -763,7 +762,7 @@ export default function SubCategoryItemsScreen() {
                         {!isVendorPhoto && (
                           <View style={styles.watermarkCuratedBadgeMini} pointerEvents="none">
                             <Text style={styles.watermarkCuratedBrandMini}>
-                              happy<Text style={{ color: '#fb7185' }}>lokam</Text> ✨
+                              happylokam
                             </Text>
                           </View>
                         )}
@@ -837,13 +836,12 @@ export default function SubCategoryItemsScreen() {
                           </Svg>
                         </View>
 
-                        {/* Official happylokam ✨ Watermark Badge */}
+                        {/* Official happylokam Watermark Badge */}
                         <View style={styles.happylokamWatermarkBadge} pointerEvents="none">
                           <View style={styles.watermarkGlass}>
                             <Text style={styles.watermarkBrandText}>
-                              happy<Text style={styles.watermarkBrandAccent}>lokam</Text>
+                              happylokam
                             </Text>
-                            <Sparkles size={11} color="#f43f5e" style={{ marginLeft: 3 }} />
                           </View>
                         </View>
 
@@ -851,7 +849,7 @@ export default function SubCategoryItemsScreen() {
                         {!isVendorPhoto && (
                           <View style={styles.watermarkCuratedBadge} pointerEvents="none">
                             <Text style={styles.watermarkCuratedBrand}>
-                              happy<Text style={{ color: '#fb7185' }}>lokam</Text> ✨
+                              happylokam
                             </Text>
                             <Text style={styles.watermarkCuratedTag}>CURATED CELEBRATION</Text>
                           </View>
@@ -1254,21 +1252,21 @@ const styles = StyleSheet.create({
   watermarkGlass: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     paddingHorizontal: 10,
     paddingVertical: 4.5,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
+    borderColor: 'rgba(225, 29, 72, 0.25)',
   },
   watermarkBrandText: {
-    color: '#ffffff',
+    color: '#e11d48',
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '900',
     letterSpacing: 0.4,
   },
   watermarkBrandAccent: {
-    color: '#fb7185',
+    color: '#e11d48',
     fontWeight: '900',
   },
   watermarkCuratedBadge: {
@@ -1445,17 +1443,17 @@ const styles = StyleSheet.create({
   watermarkGlassMini: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     paddingHorizontal: 6,
     paddingVertical: 2.5,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: 'rgba(225, 29, 72, 0.25)',
   },
   watermarkBrandTextMini: {
-    color: '#ffffff',
+    color: '#e11d48',
     fontSize: 9,
-    fontWeight: '800',
+    fontWeight: '900',
   },
   watermarkCuratedBadgeMini: {
     position: 'absolute',

@@ -1,6 +1,5 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Sparkles } from 'lucide-react-native';
 
 interface WatermarkProps {
   size?: 'small' | 'medium';
@@ -14,15 +13,14 @@ export const HappylokamWatermark: React.FC<WatermarkProps> = ({ size = 'medium',
       <View style={[styles.badgeContainer, isSmall ? styles.badgeContainerSmall : styles.badgeContainerMedium]} pointerEvents="none">
         <View style={[styles.glassPill, isSmall ? styles.glassPillSmall : styles.glassPillMedium]}>
           <Text style={[styles.brandText, isSmall ? styles.brandTextSmall : styles.brandTextMedium]}>
-            happy<Text style={styles.brandAccent}>lokam</Text>
+            happylokam
           </Text>
-          <Sparkles size={isSmall ? 8 : 10} color="#f43f5e" style={{ marginLeft: 3 }} />
         </View>
       </View>
       {showCenterCurated && (
         <View style={styles.centerCuratedBadge} pointerEvents="none">
           <Text style={styles.curatedBrand}>
-            happy<Text style={{ color: '#fb7185' }}>lokam</Text> ✨
+            happylokam
           </Text>
           <Text style={styles.curatedSub}>CURATED CELEBRATION</Text>
         </View>
@@ -49,10 +47,15 @@ const styles = StyleSheet.create({
   glassPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
+    borderColor: 'rgba(225, 29, 72, 0.3)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 3,
   },
   glassPillMedium: {
     paddingHorizontal: 10,
@@ -63,8 +66,8 @@ const styles = StyleSheet.create({
     paddingVertical: 2.5,
   },
   brandText: {
-    color: '#ffffff',
-    fontWeight: '800',
+    color: '#e11d48',
+    fontWeight: '900',
     letterSpacing: 0.3,
   },
   brandTextMedium: {
@@ -72,10 +75,6 @@ const styles = StyleSheet.create({
   },
   brandTextSmall: {
     fontSize: 9,
-  },
-  brandAccent: {
-    color: '#fb7185',
-    fontWeight: '900',
   },
   centerCuratedBadge: {
     position: 'absolute',
@@ -87,16 +86,16 @@ const styles = StyleSheet.create({
     zIndex: 5,
   },
   curatedBrand: {
-    color: 'rgba(255, 255, 255, 0.92)',
-    fontSize: 15,
+    color: '#e11d48',
+    fontSize: 16,
     fontWeight: '900',
     letterSpacing: 1,
-    textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowColor: 'rgba(255,255,255,0.8)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 6,
   },
   curatedSub: {
-    color: 'rgba(255, 255, 255, 0.75)',
+    color: 'rgba(255, 255, 255, 0.95)',
     fontSize: 8,
     fontWeight: '800',
     letterSpacing: 2,

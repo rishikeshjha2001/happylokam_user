@@ -76,6 +76,7 @@ import MLRecommendation from '../services/mlRecommendationEngine';
 import { getGoogleMapsNavigationUrl } from '../utils/distance';
 
 const { width } = Dimensions.get('window');
+const responsiveInputFontSize = Math.max(13, Math.min(16, Math.round(width * 0.038)));
 const RAZORPAY_KEY = process.env.EXPO_PUBLIC_RAZORPAY_KEY || 'rzp_live_SjBHhCXWmZhVK6';
 
 export const CELEBRATION_OPTIONS = [
@@ -201,6 +202,12 @@ export default function ItemDetailScreen() {
   const [djFxDryIceSelected, setDjFxDryIceSelected] = useState(false);
   const [djFxDholSelected, setDjFxDholSelected] = useState(false);
   const [djFxLedFloorSelected, setDjFxLedFloorSelected] = useState(false);
+  const [djSelectedSoundTier, setDjSelectedSoundTier] = useState('10,000W Line Array');
+  const [djCustomPlaylist, setDjCustomPlaylist] = useState('');
+  const [decorFloralTheme, setDecorFloralTheme] = useState('Royal Marigold & Jasmine');
+  const [decorBackdropStyle, setDecorBackdropStyle] = useState('Mandap Floral Arch');
+  const [decorEntranceArchOpted, setDecorEntranceArchOpted] = useState(false);
+  const [decorCoupleThroneOpted, setDecorCoupleThroneOpted] = useState(false);
   const [decorCustomNeonText, setDecorCustomNeonText] = useState('');
   const [decorFreshFlowerUpgrade, setDecorFreshFlowerUpgrade] = useState(false);
   const [bridalMakeupType, setBridalMakeupType] = useState<'HD' | 'AIRBRUSH'>('HD');
@@ -710,14 +717,23 @@ export default function ItemDetailScreen() {
   const isPandit = normalizedCat === 'PRIEST_PANDIT';
   const isOther = !isVenue && !isCatering && !isPhoto && !isDJ && !isDecor && !isMakeup && !isPandit;
   const specialFx = (policyMeta.specialFxRates && typeof policyMeta.specialFxRates === 'object') ? policyMeta.specialFxRates : {};
-  const djFxSubtotal = (djFxPyroSelected && Number(specialFx.coldPyroPrice) > 0 ? Number(specialFx.coldPyroPrice) : 0) +
-    (djFxDryIceSelected && Number(specialFx.dryIcePrice) > 0 ? Number(specialFx.dryIcePrice) : 0) +
-    (djFxDholSelected && Number(specialFx.dholTeamPrice) > 0 ? Number(specialFx.dholTeamPrice) : 0) +
-    (djFxLedFloorSelected && Number(specialFx.ledFloorPrice) > 0 ? Number(specialFx.ledFloorPrice) : 0);
+  const coldPyroRate = Number(specialFx.coldPyroPrice) > 0 ? Number(specialFx.coldPyroPrice) : 2500;
+  const dryIceRate = Number(specialFx.dryIcePrice) > 0 ? Number(specialFx.dryIcePrice) : 3000;
+  const dholTeamRate = Number(specialFx.dholTeamPrice) > 0 ? Number(specialFx.dholTeamPrice) : 3500;
+  const ledFloorRate = Number(specialFx.ledFloorPrice) > 0 ? Number(specialFx.ledFloorPrice) : 5000;
 
-  const decorUpgradeSubtotal = (decorFreshFlowerUpgrade && Number(policyMeta.freshFlowerUpgradePrice) > 0)
-    ? Number(policyMeta.freshFlowerUpgradePrice)
-    : 0;
+  const freshFlowerUpgradeRate = Number(policyMeta.freshFlowerUpgradePrice) > 0 ? Number(policyMeta.freshFlowerUpgradePrice) : 8000;
+  const entranceArchRate = 4500;
+  const coupleThroneRate = 3500;
+
+  const djFxSubtotal = (djFxPyroSelected ? coldPyroRate : 0) +
+    (djFxDryIceSelected ? dryIceRate : 0) +
+    (djFxDholSelected ? dholTeamRate : 0) +
+    (djFxLedFloorSelected ? ledFloorRate : 0);
+
+  const decorUpgradeSubtotal = (decorFreshFlowerUpgrade ? freshFlowerUpgradeRate : 0) +
+    (decorEntranceArchOpted ? entranceArchRate : 0) +
+    (decorCoupleThroneOpted ? coupleThroneRate : 0);
 
   const familyMakeupRate = Number(policyMeta.familyMakeupRatePerPerson || 0);
   const airbrushUpgradeFee = (bridalMakeupType === 'AIRBRUSH' && Number(policyMeta.airbrushPrice) > 0)
@@ -1035,12 +1051,19 @@ export default function ItemDetailScreen() {
         const fxList = [
           djFxPyroSelected ? 'Cold Pyro Sparklers' : '',
           djFxDryIceSelected ? 'Dry Ice Cloud Fog' : '',
-          djFxDholSelected ? 'Live Dhol Duo' : '',
+          djFxDholSelected ? 'Live Dhol Troupe' : '',
           djFxLedFloorSelected ? 'LED Dance Floor' : '',
         ].filter(Boolean).join(', ');
-        dynamicNotes = `DJ & Sound: ${numDays} Day Setup${fxList ? ` • FX: ${fxList}` : ''}${addonsNote}`;
+        const playlistNote = djCustomPlaylist ? ` • Playlist: ${djCustomPlaylist}` : '';
+        dynamicNotes = `DJ & Sound: ${djSelectedSoundTier} (${numDays} Day)${fxList ? ` • FX: ${fxList}` : ''}${playlistNote}${addonsNote}`;
       } else if (isDecor) {
-        dynamicNotes = `Theme Decor: ${decorFreshFlowerUpgrade ? 'Fresh Flower Luxury Upgrade' : 'Standard Theme'}${decorCustomNeonText ? ` • Neon Sign: "${decorCustomNeonText}"` : ''}${addonsNote}`;
+        const decorExtras = [
+          decorFreshFlowerUpgrade ? '100% Fresh Flowers' : '',
+          decorEntranceArchOpted ? 'Grand Entrance Arch' : '',
+          decorCoupleThroneOpted ? 'Royal Couple Throne' : '',
+        ].filter(Boolean).join(', ');
+        const neonNote = decorCustomNeonText ? ` • Neon Sign: "${decorCustomNeonText}"` : '';
+        dynamicNotes = `Theme Decor: ${decorFloralTheme} • ${decorBackdropStyle}${decorExtras ? ` (${decorExtras})` : ''}${neonNote}${addonsNote}`;
       } else if (isMakeup) {
         dynamicNotes = `Makeup: ${bridalMakeupType === 'AIRBRUSH' ? 'Airbrush Luxury Bridal' : 'HD Bridal Makeup'} (${makeupDoorstepOpted ? 'Doorstep/Venue' : 'Studio'})${familyMembersMakeupCount > 0 ? ` + ${familyMembersMakeupCount} Family Guest Makeup` : ''}${addonsNote}`;
       } else if (isPandit) {
@@ -2174,7 +2197,7 @@ export default function ItemDetailScreen() {
                 </View>
               )}
 
-              {/* 4. DJ SPECIFIC: Hardware + Special FX Add-ons (Real Configured Only) */}
+              {/* 4. DJ SPECIFIC: Hardware + Special FX Add-ons */}
               {isDJ && (
                 <View style={styles.sectionBlock}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
@@ -2182,87 +2205,124 @@ export default function ItemDetailScreen() {
                     <Text style={styles.sectionTitle}>DJ Sound & Special FX</Text>
                   </View>
 
-                  {(policyMeta.soundSetupTier || policyMeta.soundSystemTier) && (
-                    <View style={{ backgroundColor: '#fdf2f8', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#fbcfe8', marginBottom: 10 }}>
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#be185d' }}>
-                        🎶 Sound Hardware: {policyMeta.soundSetupTier || policyMeta.soundSystemTier}
-                      </Text>
+                  <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 6 }]}>Sound Hardware Setup:</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                    {[
+                      '5,000W Club Sound',
+                      '10,000W Line Array',
+                      '15,000W Concert Rig',
+                    ].map((tier) => (
+                      <TouchableOpacity
+                        key={tier}
+                        style={[
+                          styles.quickChip,
+                          djSelectedSoundTier === tier && styles.quickChipActive,
+                        ]}
+                        onPress={() => setDjSelectedSoundTier(tier)}
+                        activeOpacity={0.8}
+                      >
+                        <Text
+                          style={[
+                            styles.quickChipText,
+                            djSelectedSoundTier === tier && styles.quickChipTextActive,
+                            { fontSize: responsiveInputFontSize - 1 },
+                          ]}
+                        >
+                          {tier}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 8 }]}>Entry & Special FX Enhancements:</Text>
+
+                  {/* Cold Pyro Sparkler Guns */}
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, djFxPyroSelected && styles.togglePlatesCardActive, { marginBottom: 8 }]}
+                    onPress={() => setDjFxPyroSelected(!djFxPyroSelected)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, djFxPyroSelected && styles.toggleCheckboxActive]}>
+                        {djFxPyroSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>Cold Pyro Sparkler Guns (Couple Entry)</Text>
+                        <Text style={styles.togglePlatesSub}>Smokeless Sparkular Fountains • +₹{coldPyroRate.toLocaleString('en-IN')}</Text>
+                      </View>
                     </View>
-                  )}
+                  </TouchableOpacity>
 
-                  {(Number(specialFx.coldPyroPrice) > 0 || Number(specialFx.dryIcePrice) > 0 || Number(specialFx.dholTeamPrice) > 0 || Number(specialFx.ledFloorPrice) > 0) && (
-                    <>
-                      <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 8 }]}>Entry Special FX Enhancements:</Text>
+                  {/* Dry Ice Low-Fog Cloud Floor Effect */}
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, djFxDryIceSelected && styles.togglePlatesCardActive, { marginBottom: 8 }]}
+                    onPress={() => setDjFxDryIceSelected(!djFxDryIceSelected)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, djFxDryIceSelected && styles.toggleCheckboxActive]}>
+                        {djFxDryIceSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>Dry Ice Low-Fog Cloud Floor Effect</Text>
+                        <Text style={styles.togglePlatesSub}>Walking on clouds effect • +₹{dryIceRate.toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
 
-                      {Number(specialFx.coldPyroPrice) > 0 && (
-                        <TouchableOpacity
-                          style={[styles.togglePlatesCard, djFxPyroSelected && styles.togglePlatesCardActive, { marginBottom: 8 }]}
-                          onPress={() => setDjFxPyroSelected(!djFxPyroSelected)}
-                        >
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                            <View style={[styles.toggleCheckbox, djFxPyroSelected && styles.toggleCheckboxActive]}>
-                              {djFxPyroSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.togglePlatesTitle}>Cold Pyro Sparkler Guns (Couple Entry)</Text>
-                              <Text style={styles.togglePlatesSub}>Smokeless Sparkular Fountains • +₹{Number(specialFx.coldPyroPrice).toLocaleString('en-IN')}</Text>
-                            </View>
-                          </View>
-                        </TouchableOpacity>
-                      )}
+                  {/* Live Dhol Troupe */}
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, djFxDholSelected && styles.togglePlatesCardActive, { marginBottom: 8 }]}
+                    onPress={() => setDjFxDholSelected(!djFxDholSelected)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, djFxDholSelected && styles.toggleCheckboxActive]}>
+                        {djFxDholSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>Live Dhol Troupe (Baraat / Sangeet Beats)</Text>
+                        <Text style={styles.togglePlatesSub}>Traditional live beats for celebration • +₹{dholTeamRate.toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
 
-                      {Number(specialFx.dryIcePrice) > 0 && (
-                        <TouchableOpacity
-                          style={[styles.togglePlatesCard, djFxDryIceSelected && styles.togglePlatesCardActive, { marginBottom: 8 }]}
-                          onPress={() => setDjFxDryIceSelected(!djFxDryIceSelected)}
-                        >
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                            <View style={[styles.toggleCheckbox, djFxDryIceSelected && styles.toggleCheckboxActive]}>
-                              {djFxDryIceSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.togglePlatesTitle}>Dry Ice Low-Fog Cloud Floor Effect</Text>
-                              <Text style={styles.togglePlatesSub}>Walking on clouds effect • +₹{Number(specialFx.dryIcePrice).toLocaleString('en-IN')}</Text>
-                            </View>
-                          </View>
-                        </TouchableOpacity>
-                      )}
+                  {/* Interactive LED Dance Floor */}
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, djFxLedFloorSelected && styles.togglePlatesCardActive, { marginBottom: 12 }]}
+                    onPress={() => setDjFxLedFloorSelected(!djFxLedFloorSelected)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, djFxLedFloorSelected && styles.toggleCheckboxActive]}>
+                        {djFxLedFloorSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>Interactive LED Dance Floor</Text>
+                        <Text style={styles.togglePlatesSub}>RGB beat-responsive dance floor • +₹{ledFloorRate.toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
 
-                      {Number(specialFx.dholTeamPrice) > 0 && (
-                        <TouchableOpacity
-                          style={[styles.togglePlatesCard, djFxDholSelected && styles.togglePlatesCardActive, { marginBottom: 8 }]}
-                          onPress={() => setDjFxDholSelected(!djFxDholSelected)}
-                        >
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                            <View style={[styles.toggleCheckbox, djFxDholSelected && styles.toggleCheckboxActive]}>
-                              {djFxDholSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.togglePlatesTitle}>Live Dhol Troupe</Text>
-                              <Text style={styles.togglePlatesSub}>Traditional live beats for celebration • +₹{Number(specialFx.dholTeamPrice).toLocaleString('en-IN')}</Text>
-                            </View>
-                          </View>
-                        </TouchableOpacity>
-                      )}
-
-                      {Number(specialFx.ledFloorPrice) > 0 && (
-                        <TouchableOpacity
-                          style={[styles.togglePlatesCard, djFxLedFloorSelected && styles.togglePlatesCardActive]}
-                          onPress={() => setDjFxLedFloorSelected(!djFxLedFloorSelected)}
-                        >
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                            <View style={[styles.toggleCheckbox, djFxLedFloorSelected && styles.toggleCheckboxActive]}>
-                              {djFxLedFloorSelected && <Check size={14} color="#ffffff" strokeWidth={3} />}
-                            </View>
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.togglePlatesTitle}>Interactive LED Dance Floor</Text>
-                              <Text style={styles.togglePlatesSub}>RGB beat-responsive dance floor • +₹{Number(specialFx.ledFloorPrice).toLocaleString('en-IN')}</Text>
-                            </View>
-                          </View>
-                        </TouchableOpacity>
-                      )}
-                    </>
-                  )}
+                  {/* Custom Song Requests / Playlist Notes */}
+                  <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 4 }]}>Playlist & Music Preferences</Text>
+                  <TextInput
+                    style={{
+                      backgroundColor: '#ffffff',
+                      borderWidth: 1.5,
+                      borderColor: '#e2e8f0',
+                      borderRadius: 12,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
+                      fontSize: responsiveInputFontSize,
+                      fontWeight: '600',
+                      color: '#0f172a',
+                    }}
+                    placeholder="e.g. Bollywood hits, Punjabi beats, EDM, Retro..."
+                    placeholderTextColor="#94a3b8"
+                    value={djCustomPlaylist}
+                    onChangeText={setDjCustomPlaylist}
+                  />
                 </View>
               )}
 
@@ -2274,61 +2334,136 @@ export default function ItemDetailScreen() {
                     <Text style={styles.sectionTitle}>Stage & Theme Decor Customization</Text>
                   </View>
 
-                  {(policyMeta.floralType || policyMeta.stageDimensions) && (
-                    <View style={{ backgroundColor: '#faf5ff', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: '#e9d5ff', marginBottom: 12 }}>
-                      {Boolean(policyMeta.floralType) && (
-                        <Text style={{ fontSize: 12, fontWeight: '800', color: '#7e22ce' }}>
-                          🌸 Floral Styling: {policyMeta.floralType}
+                  {/* Floral Styling Theme */}
+                  <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 6 }]}>Floral Styling Theme:</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                    {[
+                      'Royal Marigold & Jasmine',
+                      'Pastel Rose & Hydrangeas',
+                      'Exotic Orchid & Lily',
+                    ].map((theme) => (
+                      <TouchableOpacity
+                        key={theme}
+                        style={[
+                          styles.quickChip,
+                          decorFloralTheme === theme && styles.quickChipActive,
+                        ]}
+                        onPress={() => setDecorFloralTheme(theme)}
+                        activeOpacity={0.8}
+                      >
+                        <Text
+                          style={[
+                            styles.quickChipText,
+                            decorFloralTheme === theme && styles.quickChipTextActive,
+                            { fontSize: responsiveInputFontSize - 1 },
+                          ]}
+                        >
+                          {theme}
                         </Text>
-                      )}
-                      {Boolean(policyMeta.stageDimensions) && (
-                        <Text style={{ fontSize: 11, color: '#6b21a8', marginTop: 3 }}>
-                          Dimensions: {policyMeta.stageDimensions}
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+
+                  {/* Stage Backdrop Style */}
+                  <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 6 }]}>Stage Backdrop Design:</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                    {[
+                      'Mandap Floral Arch',
+                      'Grand Fabric & Chandelier',
+                      'LED Fairy Light Tunnel',
+                    ].map((style) => (
+                      <TouchableOpacity
+                        key={style}
+                        style={[
+                          styles.quickChip,
+                          decorBackdropStyle === style && styles.quickChipActive,
+                        ]}
+                        onPress={() => setDecorBackdropStyle(style)}
+                        activeOpacity={0.8}
+                      >
+                        <Text
+                          style={[
+                            styles.quickChipText,
+                            decorBackdropStyle === style && styles.quickChipTextActive,
+                            { fontSize: responsiveInputFontSize - 1 },
+                          ]}
+                        >
+                          {style}
                         </Text>
-                      )}
-                    </View>
-                  )}
+                      </TouchableOpacity>
+                    ))}
+                  </View>
 
-                  {Boolean(policyMeta.customNeonTextAllowed || policyMeta.customNeonText) && (
-                    <>
-                      <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 4 }]}>Couple Name for LED Neon Sign</Text>
-                      <TextInput
-                        style={{
-                          backgroundColor: '#ffffff',
-                          borderWidth: 1.5,
-                          borderColor: '#e2e8f0',
-                          borderRadius: 12,
-                          paddingHorizontal: 14,
-                          paddingVertical: 10,
-                          fontSize: 13,
-                          fontWeight: '700',
-                          color: '#0f172a',
-                          marginBottom: 10,
-                        }}
-                        placeholder="e.g. Rahul ❤️ Sneha (Optional)"
-                        placeholderTextColor="#94a3b8"
-                        value={decorCustomNeonText}
-                        onChangeText={setDecorCustomNeonText}
-                      />
-                    </>
-                  )}
-
-                  {Number(policyMeta.freshFlowerUpgradePrice) > 0 && (
-                    <TouchableOpacity
-                      style={[styles.togglePlatesCard, decorFreshFlowerUpgrade && styles.togglePlatesCardActive]}
-                      onPress={() => setDecorFreshFlowerUpgrade(!decorFreshFlowerUpgrade)}
-                    >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                        <View style={[styles.toggleCheckbox, decorFreshFlowerUpgrade && styles.toggleCheckboxActive]}>
-                          {decorFreshFlowerUpgrade && <Check size={14} color="#ffffff" strokeWidth={3} />}
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.togglePlatesTitle}>100% Fresh Imported Floral Upgrade</Text>
-                          <Text style={styles.togglePlatesSub}>Fresh Exotic Floral Styling • +₹{Number(policyMeta.freshFlowerUpgradePrice).toLocaleString('en-IN')}</Text>
-                        </View>
+                  {/* 100% Fresh Flower Luxury Upgrade */}
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, decorFreshFlowerUpgrade && styles.togglePlatesCardActive, { marginBottom: 8 }]}
+                    onPress={() => setDecorFreshFlowerUpgrade(!decorFreshFlowerUpgrade)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, decorFreshFlowerUpgrade && styles.toggleCheckboxActive]}>
+                        {decorFreshFlowerUpgrade && <Check size={14} color="#ffffff" strokeWidth={3} />}
                       </View>
-                    </TouchableOpacity>
-                  )}
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>100% Fresh Imported Floral Upgrade</Text>
+                        <Text style={styles.togglePlatesSub}>Fresh Exotic Floral Styling • +₹{freshFlowerUpgradeRate.toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  {/* Grand Entrance Arch & Pathway */}
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, decorEntranceArchOpted && styles.togglePlatesCardActive, { marginBottom: 8 }]}
+                    onPress={() => setDecorEntranceArchOpted(!decorEntranceArchOpted)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, decorEntranceArchOpted && styles.toggleCheckboxActive]}>
+                        {decorEntranceArchOpted && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>Grand Entrance Arch & Pathway Decor</Text>
+                        <Text style={styles.togglePlatesSub}>Bespoke floral welcome gate • +₹{entranceArchRate.toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  {/* Couple Throne / Royal Sofa */}
+                  <TouchableOpacity
+                    style={[styles.togglePlatesCard, decorCoupleThroneOpted && styles.togglePlatesCardActive, { marginBottom: 12 }]}
+                    onPress={() => setDecorCoupleThroneOpted(!decorCoupleThroneOpted)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                      <View style={[styles.toggleCheckbox, decorCoupleThroneOpted && styles.toggleCheckboxActive]}>
+                        {decorCoupleThroneOpted && <Check size={14} color="#ffffff" strokeWidth={3} />}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.togglePlatesTitle}>Royal Couple Throne / Luxury Sofa Set</Text>
+                        <Text style={styles.togglePlatesSub}>Gold-carved royal seating • +₹{coupleThroneRate.toLocaleString('en-IN')}</Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  {/* Couple Name for LED Neon Sign */}
+                  <Text style={[styles.sectionTitle, { fontSize: 13, marginBottom: 4 }]}>Couple Name for LED Neon Sign</Text>
+                  <TextInput
+                    style={{
+                      backgroundColor: '#ffffff',
+                      borderWidth: 1.5,
+                      borderColor: '#e2e8f0',
+                      borderRadius: 12,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
+                      fontSize: responsiveInputFontSize,
+                      fontWeight: '700',
+                      color: '#0f172a',
+                    }}
+                    placeholder="e.g. Rahul ❤️ Sneha (Optional)"
+                    placeholderTextColor="#94a3b8"
+                    value={decorCustomNeonText}
+                    onChangeText={setDecorCustomNeonText}
+                  />
                 </View>
               )}
 
@@ -4952,7 +5087,7 @@ const styles = StyleSheet.create({
     borderColor: '#cbd5e1',
     borderRadius: 12,
     padding: 12,
-    fontSize: 13,
+    fontSize: responsiveInputFontSize,
     color: '#0f172a',
     textAlignVertical: 'top',
     height: 90,
@@ -5055,14 +5190,14 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   guestInput: {
-    width: 60,
-    height: 36,
+    width: Math.max(64, Math.round(width * 0.16)),
+    height: 38,
     backgroundColor: '#f8fafc',
     borderRadius: 8,
     borderWidth: 1,
     borderColor: '#cbd5e1',
     textAlign: 'center',
-    fontSize: 15,
+    fontSize: responsiveInputFontSize,
     fontWeight: '800',
     color: '#0f172a',
   },
@@ -5208,10 +5343,10 @@ const styles = StyleSheet.create({
   },
   guestFieldInput: {
     flex: 1,
-    fontSize: 14,
+    fontSize: responsiveInputFontSize,
     fontWeight: '600',
     color: '#0f172a',
-    paddingVertical: 4,
+    paddingVertical: 6,
   },
   walletCard: {
     flexDirection: 'row',

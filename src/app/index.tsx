@@ -110,7 +110,15 @@ export default function SplashScreen() {
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
 
-      {/* Advanced Ambient Pulsing Circles */}
+      {/* Advanced Ambient Pulsing Circles: Dark Rose-600 Circular Radiance */}
+      <Animated.View
+        style={[
+          styles.ambientDeepGlow,
+          {
+            transform: [{ scale: orbScaleAnim }],
+          },
+        ]}
+      />
       <Animated.View
         style={[
           styles.ambientOuterRing,
@@ -121,7 +129,7 @@ export default function SplashScreen() {
       />
       <Animated.View
         style={[
-          styles.ambientOrb,
+          styles.ambientDarkRoseCircle,
           {
             transform: [{ scale: orbScaleAnim }],
           },
@@ -162,32 +170,44 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  ambientDeepGlow: {
+    position: 'absolute',
+    width: 520,
+    height: 520,
+    borderRadius: 260,
+    backgroundColor: 'rgba(225, 29, 72, 0.05)',
+  },
   ambientOuterRing: {
     position: 'absolute',
-    width: 440,
-    height: 440,
-    borderRadius: 220,
-    backgroundColor: 'rgba(225, 29, 72, 0.04)',
-    borderWidth: 1,
-    borderColor: 'rgba(225, 29, 72, 0.08)',
+    width: 380,
+    height: 380,
+    borderRadius: 190,
+    backgroundColor: 'rgba(190, 18, 60, 0.12)', // Luminous dark rose-600 outer halo
+    borderWidth: 2,
+    borderColor: 'rgba(225, 29, 72, 0.22)',
   },
-  ambientOrb: {
+  ambientDarkRoseCircle: {
     position: 'absolute',
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-    backgroundColor: 'rgba(225, 29, 72, 0.08)', // Soft celebration rose aura
-    borderWidth: 1.5,
-    borderColor: 'rgba(225, 29, 72, 0.16)',
+    width: 260,
+    height: 260,
+    borderRadius: 130,
+    backgroundColor: 'rgba(225, 29, 72, 0.16)', // Dark rose-600 circular core with light radiance
+    borderWidth: 2,
+    borderColor: 'rgba(190, 18, 60, 0.35)',
+    shadowColor: '#e11d48',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 28,
+    elevation: 8,
   },
   contentWrapper: {
     alignItems: 'center',
     zIndex: 10,
   },
   brandTitle: {
-    fontSize: 54,
+    fontSize: 52,
     fontWeight: '900',
-    color: '#000000', // Bold Pure Black Typography
+    color: '#e11d48', // Official Rose-600 Brand Typography
     letterSpacing: -1.5,
   },
   gradientLineContainer: {

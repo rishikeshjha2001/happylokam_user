@@ -126,6 +126,7 @@ export default function RootLayout() {
         <Stack.Screen name="city-experiences" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="ticket-wallet" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="vendor-spotlight" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="subcategories" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="subcategory-items" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="ai" options={{ presentation: "transparentModal", animation: "fade" }} />
       </Stack>
@@ -145,35 +146,38 @@ export default function RootLayout() {
           {/* Subtle Outer Celebration Ring */}
           <Animated.View style={{
             position: "absolute",
-            width: 220,
-            height: 220,
-            borderRadius: 110,
-            backgroundColor: "rgba(225, 29, 72, 0.06)",
+            width: 320,
+            height: 320,
+            borderRadius: 160,
+            backgroundColor: "rgba(225, 29, 72, 0.08)",
+            borderWidth: 1.5,
+            borderColor: "rgba(225, 29, 72, 0.2)",
             transform: [{ scale: circleScale }],
           }} />
 
-          {/* Glowing Animated Circle Background */}
+          {/* Dark Rose-600 Glowing Animated Circular Background with Light Center */}
           <Animated.View style={{
             position: "absolute",
-            width: 160,
-            height: 160,
-            borderRadius: 80,
-            backgroundColor: "#e11d48", // Rose 600
-            opacity: 0.15,
+            width: 200,
+            height: 200,
+            borderRadius: 100,
+            backgroundColor: "rgba(225, 29, 72, 0.18)", // Dark rose-600 circular radiance
+            borderWidth: 2,
+            borderColor: "rgba(190, 18, 60, 0.35)",
             transform: [{ scale: circleScale }],
             shadowColor: "#e11d48",
-            shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: 0.4,
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: 0.35,
             shadowRadius: 35,
-            elevation: 12,
+            elevation: 14,
           }} />
 
-          {/* Masked Text Reveal - Pure Black happylokam */}
+          {/* Masked Text Reveal - Official Rose-600 happylokam */}
           <View style={{ overflow: "hidden", padding: 10, alignItems: 'center' }}>
             <Animated.Text style={{ 
               fontSize: 52, 
               fontWeight: "900", 
-              color: "#000000", // Black happylokam
+              color: "#e11d48", // Rose 600 happylokam
               letterSpacing: -1.5,
               transform: [{ translateY: textTranslateY }],
               opacity: textOpacity
