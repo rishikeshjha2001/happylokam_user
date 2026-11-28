@@ -1148,35 +1148,6 @@ export default function ExploreTab() {
             )}
           </View>
 
-          {/* Quick Filter Horizontal Scroll Strip */}
-          <View style={styles.quickFiltersContainer}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickFiltersScroll}>
-              {QUICK_FILTER_PILLS.map((pill) => {
-                let isActive = false;
-                if (pill.id === 'pure_veg') isActive = filters.amenities.includes('Pure Veg Kitchen');
-                else if (pill.id === 'under_50k') isActive = filters.priceRange === 'under_50k';
-                else if (pill.id === 'rating_45') isActive = filters.minRating >= 4.5;
-                else if (pill.id === 'near_me') isActive = filters.sortBy === 'distance_near';
-                else if (pill.id === 'ac_hall') isActive = filters.amenities.includes('Central Air Conditioned');
-                else if (pill.id === 'valet') isActive = filters.amenities.includes('Valet Parking');
-                else if (pill.id === 'packages_only') isActive = filters.category === 'Packages';
-
-                return (
-                  <TouchableOpacity
-                    key={pill.id}
-                    style={[styles.quickFilterChip, isActive && styles.quickFilterChipActive]}
-                    onPress={() => handleToggleQuickFilter(pill.id)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[styles.quickFilterChipText, isActive && styles.quickFilterChipTextActive]}>
-                      {pill.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-
           {/* Quick Active Filter Pills Summary */}
           {activeFilterCount > 0 && (
             <View style={styles.activeSummaryRow}>
@@ -1317,40 +1288,7 @@ export default function ExploreTab() {
           )}
         </View>
 
-        {/* Bento Grid: Categories (When All or Search is Empty) */}
-        {selectedCelebrationTab === 'ALL' && selectedSubCategory === 'ALL' && !searchQuery.trim() && activeFilterCount === 0 && (
-          <View style={styles.gridContainer}>
-            {categories.map((cat, idx) => {
-              const isLarge = cat.size === 'large';
-              return (
-                <TouchableOpacity
-                  key={`cat-${cat.id || ''}-${cat.type || ''}-${idx}`}
-                  style={[styles.gridItem, isLarge ? styles.gridItemLarge : styles.gridItemSmall]}
-                  onPress={() => {
-                    const matched = resolveCelebrationTab(cat.type);
-                    setSelectedCelebrationTab(matched);
-                    setSelectedSubCategory('ALL');
-                  }}
-                  activeOpacity={0.9}
-                >
-                  {cat.image ? (
-                    <Image source={{ uri: cat.image }} style={styles.gridImage} />
-                  ) : (
-                    <View style={[styles.gridImage, { backgroundColor: '#1e293b' }]} />
-                  )}
-                  <View style={styles.gridGradient} />
-                  <View style={styles.gridContent}>
-                    <Text style={styles.gridType}>{cat.type}</Text>
-                    <Text style={styles.gridTitle} numberOfLines={1}>
-                      {cat.title}
-                    </Text>
-                    {Boolean(cat.count) && <Text style={styles.gridCount}>{cat.count}</Text>}
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
+
 
         {/* Filtered Celebration Cards List / Grid */}
         <View style={styles.resultsContainer}>

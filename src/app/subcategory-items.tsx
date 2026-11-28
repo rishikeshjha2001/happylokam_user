@@ -687,26 +687,7 @@ export default function SubCategoryItemsScreen() {
         </View>
       </View>
 
-      {/* Quick Filter Strip */}
-      <View style={styles.quickFilterStrip}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.quickFilterScroll}>
-          {QUICK_FILTERS.map((qf) => {
-            const isActive = activeQuickFilter === qf.id;
-            return (
-              <TouchableOpacity
-                key={qf.id}
-                style={[styles.quickFilterChip, isActive && styles.quickFilterChipActive]}
-                onPress={() => setActiveQuickFilter(isActive && qf.id !== 'all' ? 'all' : qf.id)}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.quickFilterChipText, isActive && styles.quickFilterChipTextActive]}>
-                  {qf.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
+
 
       {/* Main Items Scroll Feed */}
       {isLoading ? (
