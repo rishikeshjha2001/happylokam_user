@@ -17,6 +17,7 @@ export interface OccasionSubCategory {
   id: string;
   label: string;
   icon: string;
+  image?: string;
   categoryKey: ServiceCategoryKey;
   matchKeywords: string[];
   tagline?: string;
@@ -27,6 +28,7 @@ export interface OccasionHierarchy {
   title: string;
   aliases: string[];
   icon: string;
+  image?: string;
   badgeTag: string;
   bannerSubtitle: string;
   subCategories: OccasionSubCategory[];
@@ -36,38 +38,39 @@ export interface PrimaryCelebrationTab {
   id: string;
   label: string;
   icon: string;
+  image: string;
 }
 
 export const PRIMARY_CELEBRATION_TABS: PrimaryCelebrationTab[] = [
-  { id: 'ALL', label: 'All Celebrations', icon: '🌟' },
-  { id: 'WEDDING', label: 'Weddings', icon: '👑' },
-  { id: 'BIRTHDAY', label: 'Birthdays', icon: '🎂' },
-  { id: 'CORPORATE', label: 'Office Events', icon: '💼' },
-  { id: 'HALDI_SANGEET', label: 'Haldi & Sangeet', icon: '💛' },
-  { id: 'ANNIVERSARY', label: 'Anniversary', icon: '💑' },
-  { id: 'RESTAURANT', label: 'Restros & Dining', icon: '🍽️' },
-  { id: 'CATERING', label: 'Catering Feasts', icon: '🍛' },
-  { id: 'VENUE', label: 'Venues & Halls', icon: '🏛️' },
-  { id: 'BACHELOR_PARTY', label: 'Bachelor Party', icon: '🎉' },
-  { id: 'KITTY_PARTY', label: 'Kitty Party', icon: '☕' },
-  { id: 'POOL_PARTY', label: 'Pool Party', icon: '🏊‍♂️' },
-  { id: 'FESTIVE_PUJA', label: 'Festive Puja', icon: '🪔' },
-  { id: 'BABY_SHOWER', label: 'Baby Shower', icon: '👶' },
-  { id: 'REUNION', label: 'Reunions', icon: '🎓' },
+  { id: 'ALL', label: 'All Celebrations', icon: '🌟', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80' },
+  { id: 'WEDDING', label: 'Weddings', icon: '👑', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80' },
+  { id: 'BIRTHDAY', label: 'Birthdays', icon: '🎂', image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=800&q=80' },
+  { id: 'CORPORATE', label: 'Office Events', icon: '💼', image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?auto=format&fit=crop&w=800&q=80' },
+  { id: 'HALDI_SANGEET', label: 'Haldi & Sangeet', icon: '💛', image: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=800&q=80' },
+  { id: 'ANNIVERSARY', label: 'Anniversary', icon: '💑', image: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=800&q=80' },
+  { id: 'RESTAURANT', label: 'Restros & Dining', icon: '🍽️', image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80' },
+  { id: 'CATERING', label: 'Catering Feasts', icon: '🍛', image: 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=800&q=80' },
+  { id: 'VENUE', label: 'Venues & Halls', icon: '🏛️', image: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=80' },
+  { id: 'BACHELOR_PARTY', label: 'Bachelor Party', icon: '🎉', image: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=800&q=80' },
+  { id: 'KITTY_PARTY', label: 'Kitty Party', icon: '☕', image: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80' },
+  { id: 'POOL_PARTY', label: 'Pool Party', icon: '🏊‍♂️', image: 'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80' },
+  { id: 'FESTIVE_PUJA', label: 'Festive Puja', icon: '🪔', image: 'https://images.unsplash.com/photo-1609234656388-0ff363383899?auto=format&fit=crop&w=800&q=80' },
+  { id: 'BABY_SHOWER', label: 'Baby Shower', icon: '👶', image: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=800&q=80' },
+  { id: 'REUNION', label: 'Reunions', icon: '🎓', image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=800&q=80' },
 ];
 
 export const DEFAULT_ALL_SUBCATEGORIES: OccasionSubCategory[] = [
-  { id: 'all-services', label: 'All Services', icon: '✨', categoryKey: 'ALL', matchKeywords: [], tagline: 'Explore all verified services' },
-  { id: 'all-venues', label: 'Venues & Halls', icon: '🏛️', categoryKey: 'VENUE', matchKeywords: ['venue', 'banquet', 'hall', 'lawn', 'resort', 'palace'], tagline: 'AC banquets, lawns & resorts' },
-  { id: 'all-catering', label: 'Catering Feasts', icon: '🍛', categoryKey: 'CATERING', matchKeywords: ['catering', 'caterer', 'buffet', 'food', 'plate'], tagline: 'Buffets, live food & sweets' },
-  { id: 'all-restro', label: 'Restros & Dining', icon: '🍽️', categoryKey: 'RESTAURANT', matchKeywords: ['restro', 'restaurant', 'cafe', 'lounge', 'dining'], tagline: 'Rooftops, cafes & family dining' },
-  { id: 'all-photo', label: 'Photography & Cinema', icon: '📸', categoryKey: 'PHOTOGRAPHY', matchKeywords: ['photo', 'cinema', 'shoot', 'drone', 'album'], tagline: 'Pre-wedding, 4K video & drones' },
-  { id: 'all-dj', label: 'DJ & Live Sound', icon: '🎵', categoryKey: 'DJ_MUSIC', matchKeywords: ['dj', 'sound', 'dhol', 'music', 'pyro'], tagline: 'Concert sound, dhol & entry FX' },
-  { id: 'all-decor', label: 'Themes & Decoration', icon: '🌸', categoryKey: 'DECORATION', matchKeywords: ['decor', 'decoration', 'floral', 'stage', 'balloon'], tagline: 'Mandap, floral & balloon decor' },
-  { id: 'all-makeup', label: 'Bridal Makeup', icon: '💄', categoryKey: 'MAKEUP', matchKeywords: ['makeup', 'bridal', 'styling', 'makeover'], tagline: 'HD & airbrush bridal makeover' },
-  { id: 'all-mehndi', label: 'Mehndi Artists', icon: '🌿', categoryKey: 'MEHNDI', matchKeywords: ['mehndi', 'henna'], tagline: 'Bridal henna & Arabic art' },
-  { id: 'all-pandit', label: 'Vedic Pandits', icon: '🪔', categoryKey: 'PRIEST_PANDIT', matchKeywords: ['pandit', 'puja', 'vedic', 'hawan'], tagline: 'Vedic rituals, hawan & kathas' },
-  { id: 'all-packages', label: 'Curated Packages', icon: '🎁', categoryKey: 'PACKAGE', matchKeywords: ['package', 'planner', 'combo'], tagline: 'Complete event combos & planners' },
+  { id: 'all-services', label: 'All Services', icon: '✨', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80', categoryKey: 'ALL', matchKeywords: [], tagline: 'Explore all verified services' },
+  { id: 'all-venues', label: 'Venues & Halls', icon: '🏛️', image: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=600&q=80', categoryKey: 'VENUE', matchKeywords: ['venue', 'banquet', 'hall', 'lawn', 'resort', 'palace'], tagline: 'AC banquets, lawns & resorts' },
+  { id: 'all-catering', label: 'Catering Feasts', icon: '🍛', image: 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=600&q=80', categoryKey: 'CATERING', matchKeywords: ['catering', 'caterer', 'buffet', 'food', 'plate'], tagline: 'Buffets, live food & sweets' },
+  { id: 'all-restro', label: 'Restros & Dining', icon: '🍽️', image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80', categoryKey: 'RESTAURANT', matchKeywords: ['restro', 'restaurant', 'cafe', 'lounge', 'dining'], tagline: 'Rooftops, cafes & family dining' },
+  { id: 'all-photo', label: 'Photography & Cinema', icon: '📸', image: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=600&q=80', categoryKey: 'PHOTOGRAPHY', matchKeywords: ['photo', 'cinema', 'shoot', 'drone', 'album'], tagline: 'Pre-wedding, 4K video & drones' },
+  { id: 'all-dj', label: 'DJ & Live Sound', icon: '🎵', image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=600&q=80', categoryKey: 'DJ_MUSIC', matchKeywords: ['dj', 'sound', 'dhol', 'music', 'pyro'], tagline: 'Concert sound, dhol & entry FX' },
+  { id: 'all-decor', label: 'Themes & Decoration', icon: '🌸', image: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=600&q=80', categoryKey: 'DECORATION', matchKeywords: ['decor', 'decoration', 'floral', 'stage', 'balloon'], tagline: 'Mandap, floral & balloon decor' },
+  { id: 'all-makeup', label: 'Bridal Makeup', icon: '💄', image: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=600&q=80', categoryKey: 'MAKEUP', matchKeywords: ['makeup', 'bridal', 'styling', 'makeover'], tagline: 'HD & airbrush bridal makeover' },
+  { id: 'all-mehndi', label: 'Mehndi Artists', icon: '🌿', image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80', categoryKey: 'MEHNDI', matchKeywords: ['mehndi', 'henna'], tagline: 'Bridal henna & Arabic art' },
+  { id: 'all-pandit', label: 'Vedic Pandits', icon: '🪔', image: 'https://images.unsplash.com/photo-1609234656388-0ff363383899?auto=format&fit=crop&w=600&q=80', categoryKey: 'PRIEST_PANDIT', matchKeywords: ['pandit', 'puja', 'vedic', 'hawan'], tagline: 'Vedic rituals, hawan & kathas' },
+  { id: 'all-packages', label: 'Curated Packages', icon: '🎁', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80', categoryKey: 'PACKAGE', matchKeywords: ['package', 'planner', 'combo'], tagline: 'Complete event combos & planners' },
 ];
 
 export const OCCASION_HIERARCHIES: Record<string, OccasionHierarchy> = {
@@ -298,6 +301,27 @@ export const OCCASION_HIERARCHIES: Record<string, OccasionHierarchy> = {
     ],
   },
 };
+
+export const CATEGORY_IMAGE_MAP: Record<string, string> = {
+  ALL: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80',
+  VENUE: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=600&q=80',
+  CATERING: 'https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=600&q=80',
+  RESTAURANT: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80',
+  PHOTOGRAPHY: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=600&q=80',
+  DJ_MUSIC: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=600&q=80',
+  DECORATION: 'https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=600&q=80',
+  MAKEUP: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&w=600&q=80',
+  MEHNDI: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=600&q=80',
+  PRIEST_PANDIT: 'https://images.unsplash.com/photo-1609234656388-0ff363383899?auto=format&fit=crop&w=600&q=80',
+  CHOREOGRAPHY: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?auto=format&fit=crop&w=600&q=80',
+  ENTERTAINER: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=600&q=80',
+  PACKAGE: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=600&q=80',
+};
+
+export function getSubCategoryImage(sub: OccasionSubCategory): string {
+  if (sub.image) return sub.image;
+  return CATEGORY_IMAGE_MAP[sub.categoryKey] || CATEGORY_IMAGE_MAP.ALL;
+}
 
 /**
  * Detects whether the active category or current search query matches an Occasion.

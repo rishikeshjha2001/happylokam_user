@@ -110,6 +110,34 @@ const getHeroImageSource = (img: any) => {
   return require('../../../assets/hero_birthday_throne.jpg');
 };
 
+const getCelebrationImageSource = (celeb: any) => {
+  switch (celeb.id) {
+    case 'WEDDING':
+      return require('../../../assets/wedding_1.jpg');
+    case 'BIRTHDAY':
+      return require('../../../assets/birthday_1.jpg');
+    case 'CORPORATE':
+      return require('../../../assets/hero_corporate_events.jpg');
+    case 'HALDI_SANGEET':
+      return require('../../../assets/wedding_2.jpg');
+    case 'ANNIVERSARY':
+      return require('../../../assets/hero_wedding_rings.jpg');
+    case 'FESTIVE_PUJA':
+      return require('../../../assets/hero_vedic_vivah.jpg');
+    case 'RESTAURANT':
+      return require('../../../assets/hero_corporate_events.jpg');
+    case 'CATERING':
+      return require('../../../assets/wedding_3.jpg');
+    case 'VENUE':
+      return require('../../../assets/wedding_hero.jpg');
+    default:
+      if (celeb.image && (celeb.image.startsWith('http://') || celeb.image.startsWith('https://'))) {
+        return { uri: celeb.image };
+      }
+      return require('../../../assets/wedding_1.jpg');
+  }
+};
+
 const QUICK_CATEGORIES = [
   { id: 'q1', name: 'Weddings', icon: Sparkles, color: '#e11d48', bg: '#ffe4e6', border: '#fecdd3' },
   { id: 'q2', name: 'Birthdays', icon: Gift, color: '#4f46e5', bg: '#e0e7ff', border: '#c7d2fe' },
@@ -751,173 +779,12 @@ export default function HomeTab() {
             </View>
           </View>
 
-          {/* ========================================== */}
-          {/* OVERLAPPING SEARCH BAR                    */}
-          {/* ========================================== */}
-          <View style={styles.searchContainer}>
-            <View style={styles.searchBox}>
-              <View style={styles.searchIconBox}>
-                <Search size={20} color="#e11d48" />
-              </View>
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Search wedding, birthday, pandit, catering..."
-                placeholderTextColor="#94a3b8"
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                onSubmitEditing={() =>
-                  router.push({
-                    pathname: '/(tabs)/explore',
-                    params: searchQuery.trim() ? { search: searchQuery.trim() } : {},
-                  })
-                }
-              />
-              {searchQuery.length > 0 && (
-                <TouchableOpacity
-                  onPress={() => setSearchQuery('')}
-                  style={{ padding: 6, marginRight: 4 }}
-                >
-                  <X size={16} color="#94a3b8" />
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity
-                style={[styles.filterBtn, homeActiveFilterCount > 0 && styles.filterBtnActive]}
-                onPress={() => setIsFilterModalOpen(true)}
-                activeOpacity={0.75}
-              >
-                <SlidersHorizontal size={18} color={homeActiveFilterCount > 0 ? '#ffffff' : '#475569'} />
-                {homeActiveFilterCount > 0 && (
-                  <View style={styles.filterBadge}>
-                    <Text style={styles.filterBadgeText}>{homeActiveFilterCount}</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-            </View>
-
-            {/* Live Floating Instant Search Autocomplete Suggestions */}
-            {searchQuery.trim().length > 0 && (
-              <View style={styles.suggestionsContainer}>
-                <View style={styles.suggestionsHeader}>
-                  <Text style={styles.suggestionsHeaderText}>
-                    Matches for "{searchQuery}" ({searchSuggestions.length})
-                  </Text>
-                  <TouchableOpacity onPress={() => setSearchQuery('')}>
-                    <Text style={styles.suggestionsCloseText}>Close ✕</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {searchSuggestions.length === 0 ? (
-                  <View style={styles.noSuggestionRow}>
-                    <Text style={styles.noSuggestionText}>No exact matches found. Press below to explore all items.</Text>
-                  </View>
-                ) : (
-                  searchSuggestions.map((item: any, idx: number) => (
-                    <TouchableOpacity
-                      key={item.id || idx}
-                      style={styles.suggestionItem}
-                      onPress={() => {
-                        setSearchQuery('');
-                        handleOpenDetail(item);
-                      }}
-                      activeOpacity={0.85}
-                    >
-                      {(() => {
-                        const thumb = resolvePhotoUri(item.image || item.imageUrl || item.images);
-                        return thumb ? (
-                          <Image source={{ uri: thumb }} style={styles.suggestionThumb} />
-                        ) : (
-                          <View style={[styles.suggestionThumb as any, { backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' }]}>
-                            <Sparkles size={16} color="#cbd5e1" />
-                          </View>
-                        );
-                      })()}
-                      <View style={{ flex: 1, marginLeft: 10 }}>
-                        <Text style={styles.suggestionTitle} numberOfLines={1}>
-                          {item.title || item.name}
-                        </Text>
-                        <Text style={styles.suggestionSub} numberOfLines={1}>
-                          📍 {item.location || item.city || 'Pan-India'} • {item.type || 'Celebration'}
-                        </Text>
-                      </View>
-                      <View style={styles.suggestionPriceBox}>
-                        <Text style={styles.suggestionPriceText}>
-                          {typeof item.price === 'number' ? `₹${item.price.toLocaleString('en-IN')}` : item.price}
-                        </Text>
-                        <ChevronRight size={14} color="#94a3b8" />
-                      </View>
-                    </TouchableOpacity>
-                  ))
-                )}
-
-                <TouchableOpacity
-                  style={styles.seeAllExploreBtn}
-                  onPress={() => {
-                    const q = searchQuery.trim();
-                    setSearchQuery('');
-                    router.push({
-                      pathname: '/(tabs)/explore',
-                      params: { search: q },
-                    });
-                  }}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.seeAllExploreBtnText}>View all matches in Explore tab →</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {/* Smart Advanced Search Keyword / Category Chips */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.cityPillScroll}>
-              {[
-                { label: '✨ All Categories', query: '', category: 'All' },
-                { label: '👑 Wedding Mandaps', query: 'wedding', category: 'Weddings' },
-                { label: '🎂 Birthday Themes', query: 'birthday', category: 'Birthdays' },
-                { label: '💛 Haldi & Sangeet', query: 'haldi', category: 'Haldi & Sangeet' },
-                { label: '💑 Anniversary', query: 'anniversary', category: 'Anniversary' },
-                { label: '🎉 Bachelor Party', query: 'bachelor', category: 'Bachelor Party' },
-                { label: '☕ Kitty Party', query: 'kitty', category: 'Kitty Party' },
-                { label: '🏊‍♂️ Pool Party', query: 'pool', category: 'Pool Party' },
-                { label: '🍸 Cocktail Night', query: 'cocktail', category: 'Cocktail Night' },
-                { label: '🪔 Festive Puja', query: 'puja', category: 'Festive Puja' },
-                { label: '👶 Baby Shower', query: 'baby', category: 'Baby Shower' },
-                { label: '🤝 Reunion', query: 'reunion', category: 'Reunion' },
-                { label: '🔥 Vedic Pandit', query: 'pandit', category: 'Pandit' },
-                { label: '🍽️ Restros & Dining', query: 'restro', category: 'Restaurants & Restro' },
-                { label: '🍛 Catering Feasts', query: 'catering', category: 'Catering' },
-                { label: '🏰 Luxury Venues', query: 'venue', category: 'Venues' },
-                { label: '📸 Photo Shoots', query: 'shoot', category: 'Photography' },
-              ].map((chip) => {
-                const active = searchQuery.toLowerCase() === chip.query.toLowerCase() || (chip.query === '' && !searchQuery);
-                return (
-                  <TouchableOpacity
-                    key={chip.label}
-                    style={[styles.cityChip, active && styles.cityChipActive]}
-                    onPress={() => {
-                      setSearchQuery(chip.query);
-                      router.push({
-                        pathname: '/(tabs)/explore',
-                        params: chip.category !== 'All' ? { category: chip.category, search: chip.query } : {},
-                      });
-                    }}
-                    activeOpacity={0.75}
-                  >
-                    <Sparkles size={11} color={active ? '#ffffff' : '#e11d48'} />
-                    <Text style={[styles.cityChipText, active && styles.cityChipTextActive]}>{chip.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-
           {/* ============================================================== */}
           {/* 1. CELEBRATION OCCASIONS SHOWCASE CAROUSEL                     */}
           {/* ============================================================== */}
-          <View style={{ marginTop: 6, marginBottom: 18 }}>
+          <View style={{ marginTop: 22, marginBottom: 20 }}>
             <View style={styles.sectionHeaderRow}>
               <View>
-                <View style={[styles.secCustomTagPill, { backgroundColor: '#ffe4e6', borderColor: '#fecdd3' }]}>
-                  <Text style={[styles.secCustomTagText, { color: '#e11d48' }]}>👑 PLAN BY OCCASION</Text>
-                </View>
                 <Text style={styles.sectionTitle}>Celebrations & Events</Text>
                 <Text style={styles.sectionSubtitle}>Handcrafted venues, dining & services for your event</Text>
               </View>
@@ -936,77 +803,26 @@ export default function HomeTab() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.celebrationCardsScroll}
             >
-              {PRIMARY_CELEBRATION_TABS.filter((t) => t.id !== 'ALL').map((celeb) => {
-                const hierarchy = OCCASION_HIERARCHIES[celeb.id];
-                const badgeTag = hierarchy?.badgeTag || '✨ Verified';
-                const subCount = hierarchy?.subCategories?.length || 8;
-                return (
-                  <TouchableOpacity
-                    key={`celeb-showcase-${celeb.id}`}
-                    style={styles.celebOccasionCard}
-                    onPress={() =>
-                      router.push({
-                        pathname: '/(tabs)/explore',
-                        params: { celebration: celeb.id },
-                      })
-                    }
-                    activeOpacity={0.88}
-                  >
-                    <View style={styles.celebIconCircle}>
-                      <Text style={styles.celebEmojiText}>{celeb.icon}</Text>
-                    </View>
-                    <View style={styles.celebCardInfo}>
-                      <View style={styles.celebBadgeTag}>
-                        <Text style={styles.celebBadgeTagText} numberOfLines={1}>{badgeTag}</Text>
-                      </View>
-                      <Text style={styles.celebCardTitle} numberOfLines={1}>{celeb.label}</Text>
-                      <Text style={styles.celebCardSub} numberOfLines={1}>
-                        {subCount} Services • Curated
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-
-          {/* ============================================================== */}
-          {/* 2. CELEBRATION SERVICES QUICK RIBBON                            */}
-          {/* ============================================================== */}
-          <View style={{ marginBottom: 18 }}>
-            <View style={styles.sectionHeaderRow}>
-              <View>
-                <View style={[styles.secCustomTagPill, { backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }]}>
-                  <Text style={[styles.secCustomTagText, { color: '#16a34a' }]}>✨ ALL SERVICES</Text>
-                </View>
-                <Text style={styles.sectionTitle}>Browse by Service</Text>
-                <Text style={styles.sectionSubtitle}>Mandaps, catering feasts, 4K photographers & decor</Text>
-              </View>
-            </View>
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.serviceRibbonScroll}
-            >
-              {DEFAULT_ALL_SUBCATEGORIES.filter((s) => s.id !== 'all-services').map((sub) => (
+              {PRIMARY_CELEBRATION_TABS.filter((t) => t.id !== 'ALL').map((celeb) => (
                 <TouchableOpacity
-                  key={`srv-chip-${sub.id}`}
-                  style={styles.serviceRibbonChip}
+                  key={`celeb-showcase-${celeb.id}`}
+                  style={styles.celebOccasionCard}
                   onPress={() =>
                     router.push({
                       pathname: '/(tabs)/explore',
-                      params: { subCategory: sub.id },
+                      params: { celebration: celeb.id },
                     })
                   }
-                  activeOpacity={0.85}
+                  activeOpacity={0.88}
                 >
-                  <View style={styles.serviceChipIconBox}>
-                    <Text style={styles.serviceChipEmoji}>{sub.icon}</Text>
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={styles.serviceChipLabel} numberOfLines={1}>{sub.label}</Text>
-                    <Text style={styles.serviceChipTagline} numberOfLines={1}>{sub.tagline || 'Verified Vendors'}</Text>
+                  <Image
+                    source={getCelebrationImageSource(celeb)}
+                    style={styles.celebCardImage}
+                    resizeMode="cover"
+                  />
+                  <View style={styles.celebCardOverlay} />
+                  <View style={styles.celebCardTextContainer}>
+                    <Text style={styles.celebCardTitle} numberOfLines={1}>{celeb.label}</Text>
                   </View>
                 </TouchableOpacity>
               ))}
@@ -2459,18 +2275,50 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   celebOccasionCard: {
-    width: 155,
-    backgroundColor: '#ffffff',
-    borderRadius: 20,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: '#f1f5f9',
+    width: 165,
+    height: 225,
+    borderRadius: 22,
+    backgroundColor: '#0f172a',
+    overflow: 'hidden',
+    position: 'relative',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
-    alignItems: 'flex-start',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  celebCardImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  celebCardOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 90,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  },
+  celebCardTextContainer: {
+    position: 'absolute',
+    bottom: 12,
+    left: 12,
+    right: 12,
+    zIndex: 10,
+  },
+  celebCardTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#ffffff',
+    letterSpacing: -0.2,
+    textShadowColor: 'rgba(0,0,0,0.8)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   celebIconCircle: {
     width: 46,
@@ -2504,13 +2352,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#64748b',
     textTransform: 'uppercase',
-  },
-  celebCardTitle: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: '#0f172a',
-    letterSpacing: -0.2,
-    marginBottom: 2,
   },
   celebCardSub: {
     fontSize: 10,

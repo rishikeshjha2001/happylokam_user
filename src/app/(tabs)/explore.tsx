@@ -57,6 +57,7 @@ import {
   PRIMARY_CELEBRATION_TABS,
   DEFAULT_ALL_SUBCATEGORIES,
   PrimaryCelebrationTab,
+  getSubCategoryImage,
 } from '../../constants/celebrationHierarchy';
 
 const { width } = Dimensions.get('window');
@@ -107,6 +108,34 @@ const QUICK_FILTER_PILLS = [
   { id: 'valet', label: '🅿️ Valet Parking' },
   { id: 'packages_only', label: '🎁 Combos Only' },
 ];
+
+const getSubCategoryPhotoSource = (sub: OccasionSubCategory) => {
+  switch (sub.categoryKey) {
+    case 'VENUE':
+      return require('../../../assets/wedding_hero.jpg');
+    case 'CATERING':
+      return require('../../../assets/wedding_3.jpg');
+    case 'PHOTOGRAPHY':
+      return require('../../../assets/wedding_2.jpg');
+    case 'DJ_MUSIC':
+      return require('../../../assets/hero_corporate_events.jpg');
+    case 'DECORATION':
+      return require('../../../assets/wedding_1.jpg');
+    case 'MAKEUP':
+    case 'MEHNDI':
+      return require('../../../assets/wedding_2.jpg');
+    case 'PRIEST_PANDIT':
+      return require('../../../assets/hero_vedic_vivah.jpg');
+    case 'RESTAURANT':
+      return require('../../../assets/hero_birthday_throne.jpg');
+    default:
+      const uri = getSubCategoryImage(sub);
+      if (uri && (uri.startsWith('http://') || uri.startsWith('https://'))) {
+        return { uri };
+      }
+      return require('../../../assets/wedding_1.jpg');
+  }
+};
 
 const formatDisplayPrice = (priceVal: any, unit?: string, isTicket?: boolean) => {
   // Never show fake/hardcoded fallback prices — only show real uploaded data
@@ -989,29 +1018,6 @@ export default function ExploreTab() {
             )}
           </View>
 
-          {/* Quick Trending Searches */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.trendingRow}
-          >
-            {TRENDING_SEARCH_PROMPTS.map((tp) => {
-              const active = searchQuery.toLowerCase() === tp.query.toLowerCase();
-              return (
-                <TouchableOpacity
-                  key={tp.label}
-                  style={[styles.trendingPill, active && styles.trendingPillActive]}
-                  onPress={() => setSearchQuery(active ? '' : tp.query)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[styles.trendingPillText, active && styles.trendingPillTextActive]}>
-                    {tp.label}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-
           {/* Tier 1: Primary Celebration Categories */}
           <ScrollView
             horizontal
@@ -1042,15 +1048,10 @@ export default function ExploreTab() {
           {/* Tier 2: Celebration Sub-Categories Box Grid */}
           <View style={styles.occasionSubSection}>
             <View style={styles.occasionSubHeader}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, paddingRight: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
                 <Text style={{ fontSize: 18 }}>{activeOccasionHierarchy ? activeOccasionHierarchy.icon : '✨'}</Text>
                 <Text style={styles.occasionSubTitle} numberOfLines={1}>
                   {activeOccasionHierarchy ? `${activeOccasionHierarchy.title} Services` : 'Celebration Services & Categories'}
-                </Text>
-              </View>
-              <View style={styles.occasionBadgePill}>
-                <Text style={styles.occasionBadgePillText}>
-                  {activeOccasionHierarchy ? activeOccasionHierarchy.badgeTag : '✨ Verified Services'}
                 </Text>
               </View>
             </View>
@@ -1070,10 +1071,11 @@ export default function ExploreTab() {
                   activeOpacity={0.88}
                 >
                   <View style={styles.selectedSingleTop}>
-                    <View style={styles.selectedSingleIconWrap}>
-                      <Text style={{ fontSize: 24 }}>{selectedSubCategoryItem.icon}</Text>
-                    </View>
-                    <View style={{ flex: 1, paddingLeft: 10 }}>
+                    <Image
+                      source={getSubCategoryPhotoSource(selectedSubCategoryItem)}
+                      style={styles.selectedSinglePhoto}
+                    />
+                    <View style={{ flex: 1, paddingLeft: 12 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Text style={styles.selectedSingleTitle}>{selectedSubCategoryItem.label}</Text>
                         <View style={styles.selectedSingleActiveBadge}>
@@ -1115,32 +1117,30 @@ export default function ExploreTab() {
                       onPress={() => handleSelectSubCategory(sub)}
                       activeOpacity={0.85}
                     >
-                      <View style={styles.subCategoryBoxTop}>
-                        <View style={[styles.subCategoryBoxIconWrap, isSelected && styles.subCategoryBoxIconWrapActive]}>
-                          <Text style={styles.subCategoryBoxIconEmoji}>{sub.icon}</Text>
-                        </View>
-                        {isSelected ? (
-                          <View style={styles.subCategoryBoxActivePill}>
-                            <Check size={10} color="#ffffff" strokeWidth={3} />
-                            <Text style={styles.subCategoryBoxActivePillText}>Active</Text>
-                          </View>
-                        ) : (
-                          <View style={styles.subCategoryBoxPill}>
-                            <Text style={styles.subCategoryBoxPillText}>Explore</Text>
+                      <View style={styles.subCategoryBoxPhotoWrap}>
+                        <Image
+                          source={getSubCategoryPhotoSource(sub)}
+                          style={styles.subCategoryBoxPhoto}
+                          resizeMode="cover"
+                        />
+                        {isSelected && (
+                          <View style={styles.subCategorySelectedOverlay}>
+                            <Check size={13} color="#ffffff" strokeWidth={3} />
                           </View>
                         )}
                       </View>
 
-                      <Text
-                        style={[styles.subCategoryBoxLabel, isSelected && styles.subCategoryBoxLabelActive]}
-                        numberOfLines={2}
-                      >
-                        {sub.label}
-                      </Text>
-
-                      <Text style={styles.subCategoryBoxTagline} numberOfLines={1}>
-                        {sub.tagline || 'Verified Services'}
-                      </Text>
+                      <View style={styles.subCategoryBoxBody}>
+                        <Text
+                          style={[styles.subCategoryBoxLabel, isSelected && styles.subCategoryBoxLabelActive]}
+                          numberOfLines={1}
+                        >
+                          {sub.label}
+                        </Text>
+                        <Text style={styles.subCategoryBoxTagline} numberOfLines={1}>
+                          {sub.tagline || 'Verified Services'}
+                        </Text>
+                      </View>
                     </TouchableOpacity>
                   );
                 })}
@@ -2292,6 +2292,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  selectedSinglePhoto: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: '#f1f5f9',
+  },
   selectedSingleIconWrap: {
     width: 44,
     height: 44,
@@ -2354,93 +2360,72 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    rowGap: 8,
-    marginTop: 6,
+    rowGap: 12,
+    marginTop: 8,
   },
   subCategoryBoxCard: {
     width: '48.5%',
     backgroundColor: '#ffffff',
-    borderRadius: 14,
-    padding: 10,
+    borderRadius: 16,
+    overflow: 'hidden',
     borderWidth: 1.5,
     borderColor: '#f1f5f9',
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
     elevation: 2,
-    minHeight: 96,
-    justifyContent: 'space-between',
   },
   subCategoryBoxCardActive: {
     borderColor: '#e11d48',
-    backgroundColor: '#fff1f2',
+    backgroundColor: '#ffffff',
     shadowColor: '#e11d48',
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  subCategoryBoxTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
+  subCategoryBoxPhotoWrap: {
+    width: '100%',
+    height: 96,
+    position: 'relative',
+    backgroundColor: '#f1f5f9',
   },
-  subCategoryBoxIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: '#f8fafc',
+  subCategoryBoxPhoto: {
+    width: '100%',
+    height: '100%',
+  },
+  subCategorySelectedOverlay: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#e11d48',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: '#f1f5f9',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 3,
   },
-  subCategoryBoxIconWrapActive: {
-    backgroundColor: '#ffe4e6',
-    borderColor: '#fecdd3',
-  },
-  subCategoryBoxIconEmoji: {
-    fontSize: 18,
-  },
-  subCategoryBoxActivePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#e11d48',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  subCategoryBoxActivePillText: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    color: '#ffffff',
-  },
-  subCategoryBoxPill: {
-    backgroundColor: '#f1f5f9',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  subCategoryBoxPillText: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: '#64748b',
+  subCategoryBoxBody: {
+    padding: 10,
   },
   subCategoryBoxLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
     color: '#0f172a',
-    lineHeight: 16,
+    lineHeight: 17,
     marginBottom: 2,
   },
   subCategoryBoxLabelActive: {
-    color: '#be185d',
+    color: '#e11d48',
   },
   subCategoryBoxTagline: {
-    fontSize: 10,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '500',
     color: '#64748b',
   },
   occasionSubChip: {
