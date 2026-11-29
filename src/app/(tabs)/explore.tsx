@@ -288,7 +288,7 @@ export default function ExploreTab() {
     setSelectedSubCategory('ALL');
     try {
       router.setParams({ celebration: '', category: '', subCategory: '' });
-    } catch {}
+    } catch { }
   };
 
   const handleSelectCelebrationCategory = (id: string) => {
@@ -299,7 +299,7 @@ export default function ExploreTab() {
       setSelectedSubCategory('ALL');
       try {
         router.setParams({ celebration: id, category: id });
-      } catch {}
+      } catch { }
     }
   };
 
@@ -445,12 +445,12 @@ export default function ExploreTab() {
     // Load initial favorites from RoomDatabase
     RoomDatabase.getFavorites().then((favs) => {
       setLikedIds(favs.map((f: any) => f.id));
-    }).catch(() => {});
+    }).catch(() => { });
 
     // Load saved user GPS coordinates for authentic distance calculation
     RoomDatabase.getUserCoords().then((coords) => {
       if (coords) setUserCoords(coords);
-    }).catch(() => {});
+    }).catch(() => { });
 
     // Listen to live OTA admin uploads
     const unsubOta = OtaSync.subscribe(() => {
@@ -511,7 +511,7 @@ export default function ExploreTab() {
   const toggleLike = async (item: any) => {
     try {
       MLRecommendation.recordInteraction(item, 'favorite');
-    } catch {}
+    } catch { }
     try {
       const isNowFav = await RoomDatabase.toggleFavorite(item);
       setLikedIds((prev) => (isNowFav ? [...prev, item.id] : prev.filter((i) => i !== item.id)));
@@ -523,7 +523,7 @@ export default function ExploreTab() {
   const handleOpenDetail = (item: any) => {
     try {
       MLRecommendation.recordInteraction(item, 'view');
-    } catch {}
+    } catch { }
     router.push({
       pathname: '/item-detail',
       params: {
@@ -560,7 +560,7 @@ export default function ExploreTab() {
   const handleBookNow = async (item: any) => {
     try {
       MLRecommendation.recordInteraction(item, 'book');
-    } catch {}
+    } catch { }
     const authed = await RoomDatabase.isAuthenticated();
     if (!authed) {
       Alert.alert(
@@ -1080,423 +1080,423 @@ export default function ExploreTab() {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" backgroundColor="#ffffff" />
 
-      {/* Top Header matching exact theme */}
-      <View style={[styles.header, { paddingTop: topHeaderPadding }]}>
-        <TouchableOpacity
-          style={styles.menuBtn}
-          onPress={() => setSidebarOpen(true)}
-          activeOpacity={0.8}
+        {/* Top Header matching exact theme */}
+        <View style={[styles.header, { paddingTop: topHeaderPadding }]}>
+          <TouchableOpacity
+            style={styles.menuBtn}
+            onPress={() => setSidebarOpen(true)}
+            activeOpacity={0.8}
+          >
+            <Menu size={20} color="#334155" />
+          </TouchableOpacity>
+
+          <View style={styles.headerCenter}>
+            <Text style={styles.brandTitle}>happylokam</Text>
+          </View>
+
+          <TouchableOpacity
+            style={styles.avatarBorder}
+            onPress={() => setSidebarOpen(true)}
+            activeOpacity={0.8}
+          >
+            <View style={{ width: '100%', height: '100%', backgroundColor: '#fff1f2', alignItems: 'center', justifyContent: 'center' }}>
+              <User size={18} color="#e11d48" />
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollPadding }]}
+          showsVerticalScrollIndicator={false}
         >
-          <Menu size={20} color="#334155" />
-        </TouchableOpacity>
-
-        <View style={styles.headerCenter}>
-          <Text style={styles.brandTitle}>happylokam</Text>
-        </View>
-
-        <TouchableOpacity
-          style={styles.avatarBorder}
-          onPress={() => setSidebarOpen(true)}
-          activeOpacity={0.8}
-        >
-          <View style={{ width: '100%', height: '100%', backgroundColor: '#fff1f2', alignItems: 'center', justifyContent: 'center' }}>
-            <User size={18} color="#e11d48" />
-          </View>
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomScrollPadding }]}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Title & Filter Trigger */}
-        <View style={styles.headerSection}>
-          <View style={styles.titleRow}>
-            <View>
-              <Text style={styles.pageTitle}>Explore</Text>
-              <Text style={styles.pageSub}>Handcrafted venues, dining & verified artists</Text>
-            </View>
-
-            {/* Advanced Filters Button */}
-            <TouchableOpacity
-              style={[styles.advancedFilterTrigger, activeFilterCount > 0 && styles.advancedFilterTriggerActive]}
-              onPress={() => setIsFilterModalOpen(true)}
-              activeOpacity={0.85}
-            >
-              <SlidersHorizontal size={16} color={activeFilterCount > 0 ? '#ffffff' : '#e11d48'} />
-              <Text style={[styles.advancedFilterTriggerText, activeFilterCount > 0 && styles.advancedFilterTriggerTextActive]}>
-                Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Celebrations & Events - Photo-Rich Grid */}
-        <View style={styles.celebrationsSection}>
-          <View style={styles.sectionHeaderRow}>
-            <View>
-              <Text style={styles.sectionHeaderTitle}>Celebrations & Events</Text>
-              <Text style={styles.sectionHeaderSub}>Curated portfolio with verified luxury photography</Text>
-            </View>
-            {selectedCelebrationTab !== 'ALL' && (
-              <TouchableOpacity
-                onPress={handleClearCelebrationSelection}
-                style={styles.clearSelectionBtn}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.clearSelectionBtnText}>Show All</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          <View style={styles.celebrationPhotoGrid}>
-            {EXPLORE_CELEBRATION_CATEGORIES.map((item) => {
-              const isSelected = selectedCelebrationTab === item.id;
-              return (
-                <TouchableOpacity
-                  key={item.id}
-                  style={[
-                    styles.celebrationPhotoCard,
-                    isSelected && styles.celebrationPhotoCardActive,
-                  ]}
-                  onPress={() => handleSelectCelebrationCategory(item.id)}
-                  activeOpacity={0.88}
-                >
-                  <Image
-                    source={{ uri: item.image }}
-                    defaultSource={item.fallbackAsset}
-                    style={styles.celebrationCardBgImage}
-                    resizeMode="cover"
-                  />
-                  <View style={styles.celebrationCardDarkOverlay} />
-
-                  {isSelected && (
-                    <View style={styles.celebrationSelectedBadge}>
-                      <Check size={11} color="#ffffff" strokeWidth={3} />
-                    </View>
-                  )}
-
-                  <View style={styles.celebrationCardContent}>
-                    <Text style={styles.celebrationCardTitle} numberOfLines={1}>
-                      {item.title}
-                    </Text>
-                    <Text style={styles.celebrationCardSubtitle} numberOfLines={1}>
-                      {item.subtitle}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-
-
-
-        {/* Filtered Celebration Cards List / Grid */}
-        <View style={styles.resultsContainer}>
-          <View style={styles.resultsHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.resultsTitle}>
-                {selectedCelebrationTab === 'ALL'
-                  ? (selectedSubCategory !== 'ALL'
-                      ? `${currentSubCategories.find((s) => s.id === selectedSubCategory)?.label || 'Curated'} Listings`
-                      : 'Curated Listings')
-                  : `${EXPLORE_CELEBRATION_CATEGORIES.find((c) => c.id === selectedCelebrationTab)?.title || OCCASION_HIERARCHIES[selectedCelebrationTab]?.title || selectedCelebrationTab} Listings`}
-              </Text>
-              <Text style={styles.resultsCountBadge}>{filteredItems.length} options found</Text>
-            </View>
-
-            {/* View Mode Toggle: List / Grid */}
-            <View style={styles.viewModeToggle}>
-              <TouchableOpacity
-                style={[styles.viewModeBtn, viewMode === 'list' && styles.viewModeBtnActive]}
-                onPress={() => setViewMode('list')}
-                activeOpacity={0.8}
-              >
-                <List size={16} color={viewMode === 'list' ? '#e11d48' : '#64748b'} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.viewModeBtn, viewMode === 'grid' && styles.viewModeBtnActive]}
-                onPress={() => setViewMode('grid')}
-                activeOpacity={0.8}
-              >
-                <LayoutGrid size={16} color={viewMode === 'grid' ? '#e11d48' : '#64748b'} />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {filteredItems.length === 0 ? (
-            <View style={styles.emptyResultsBox}>
-              <SlidersHorizontal size={40} color="#cbd5e1" />
-              <Text style={styles.emptyResultsTitle}>No Matching Celebrations Found</Text>
-              <Text style={styles.emptyResultsSub}>Try one of these trending celebration themes:</Text>
-
-              <View style={styles.emptyPromptRow}>
-                <TouchableOpacity
-                  style={styles.emptyPromptChip}
-                  onPress={() => {
-                    setSelectedCelebrationTab('WEDDING');
-                    setSelectedSubCategory('ALL');
-                    setFilters(DEFAULT_FILTERS);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.emptyPromptChipText}>Weddings</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.emptyPromptChip}
-                  onPress={() => {
-                    setSelectedCelebrationTab('BIRTHDAY');
-                    setSelectedSubCategory('ALL');
-                    setFilters(DEFAULT_FILTERS);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.emptyPromptChipText}>Birthdays</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.emptyPromptChip}
-                  onPress={() => {
-                    setSelectedCelebrationTab('CATERING');
-                    setSelectedSubCategory('ALL');
-                    setFilters(DEFAULT_FILTERS);
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.emptyPromptChipText}>Catering Buffets</Text>
-                </TouchableOpacity>
+          {/* Title & Filter Trigger */}
+          <View style={styles.headerSection}>
+            <View style={styles.titleRow}>
+              <View>
+                <Text style={styles.pageTitle}>Explore</Text>
+                <Text style={styles.pageSub}>Handcrafted venues, dining & verified artists</Text>
               </View>
 
+              {/* Advanced Filters Button */}
               <TouchableOpacity
-                style={styles.resetFiltersBtn}
-                onPress={() => {
-                  setFilters(DEFAULT_FILTERS);
-                  setSelectedCelebrationTab('ALL');
-                  setSelectedSubCategory('ALL');
-                  setSearchQuery('');
-                }}
+                style={[styles.advancedFilterTrigger, activeFilterCount > 0 && styles.advancedFilterTriggerActive]}
+                onPress={() => setIsFilterModalOpen(true)}
+                activeOpacity={0.85}
               >
-                <Text style={styles.resetFiltersBtnText}>Reset All Filters</Text>
+                <SlidersHorizontal size={16} color={activeFilterCount > 0 ? '#ffffff' : '#e11d48'} />
+                <Text style={[styles.advancedFilterTriggerText, activeFilterCount > 0 && styles.advancedFilterTriggerTextActive]}>
+                  Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
+                </Text>
               </TouchableOpacity>
             </View>
-          ) : viewMode === 'grid' ? (
-            <View style={styles.gridCardsWrap}>
-              {filteredItems.map((item) => {
-                const isLiked = likedIds.includes(item.id);
-                const isTicket = item.itemType === 'TICKET' || (item.type?.toLowerCase().includes('ticket') || item.type?.toLowerCase().includes('pass'));
+          </View>
+
+          {/* Celebrations & Events - Photo-Rich Grid */}
+          <View style={styles.celebrationsSection}>
+            <View style={styles.sectionHeaderRow}>
+              <View>
+                <Text style={styles.sectionHeaderTitle}>Celebrations & Events</Text>
+                <Text style={styles.sectionHeaderSub}>Curated portfolio with verified luxury photography</Text>
+              </View>
+              {selectedCelebrationTab !== 'ALL' && (
+                <TouchableOpacity
+                  onPress={handleClearCelebrationSelection}
+                  style={styles.clearSelectionBtn}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.clearSelectionBtnText}>Show All</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            <View style={styles.celebrationPhotoGrid}>
+              {EXPLORE_CELEBRATION_CATEGORIES.map((item) => {
+                const isSelected = selectedCelebrationTab === item.id;
                 return (
                   <TouchableOpacity
                     key={item.id}
-                    style={styles.gridCelebrationCard}
-                    onPress={() => handleOpenDetail(item)}
-                    activeOpacity={0.9}
+                    style={[
+                      styles.celebrationPhotoCard,
+                      isSelected && styles.celebrationPhotoCardActive,
+                    ]}
+                    onPress={() => handleSelectCelebrationCategory(item.id)}
+                    activeOpacity={0.88}
                   >
-                    <View style={styles.gridCardCover}>
-                      {(() => {
-                        const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(item);
-                        return (
-                          <>
-                            <Image source={uri ? { uri } : source} style={styles.gridCardImg} />
-                            <HappylokamWatermark size="small" showCenterCurated={!isVendorPhoto} />
-                          </>
-                        );
-                      })()}
-                      <TouchableOpacity
-                        style={styles.cardLikeBtnMini}
-                        onPress={() => toggleLike(item)}
-                        activeOpacity={0.8}
-                      >
-                        <Heart size={13} color={isLiked ? '#e11d48' : '#ffffff'} fill={isLiked ? '#e11d48' : 'transparent'} />
-                      </TouchableOpacity>
-                    </View>
-                    <View style={styles.gridCardDetails}>
-                      <Text style={styles.gridItemType} numberOfLines={1}>{item.type || 'Celebration'}</Text>
-                      <Text style={styles.gridItemTitle} numberOfLines={1}>{item.title}</Text>
-                      {Boolean(formatDisplayPrice(item.price, item.priceUnit, isTicket)) && (
-                        <Text style={styles.gridItemPrice}>
-                          {formatDisplayPrice(item.price, item.priceUnit, isTicket)}
-                        </Text>
-                      )}
-                      {(item.capacity || item.maxGuests) ? (
-                        <Text style={styles.gridItemCap} numberOfLines={1}>👥 Up to {item.capacity || item.maxGuests}</Text>
-                      ) : null}
+                    <Image
+                      source={{ uri: item.image }}
+                      defaultSource={item.fallbackAsset}
+                      style={styles.celebrationCardBgImage}
+                      resizeMode="cover"
+                    />
+                    <View style={styles.celebrationCardDarkOverlay} />
+
+                    {isSelected && (
+                      <View style={styles.celebrationSelectedBadge}>
+                        <Check size={11} color="#ffffff" strokeWidth={3} />
+                      </View>
+                    )}
+
+                    <View style={styles.celebrationCardContent}>
+                      <Text style={styles.celebrationCardTitle} numberOfLines={1}>
+                        {item.title}
+                      </Text>
+                      <Text style={styles.celebrationCardSubtitle} numberOfLines={1}>
+                        {item.subtitle}
+                      </Text>
                     </View>
                   </TouchableOpacity>
                 );
               })}
             </View>
-          ) : (
-            <View style={styles.cardsGrid}>
-              {filteredItems.map((item) => {
-                const isLiked = likedIds.includes(item.id);
-                const isTicket = item.itemType === 'TICKET' || (item.type?.toLowerCase().includes('ticket') || item.type?.toLowerCase().includes('pass'));
-                const cornerTag = item.cornerTag || item.tag || item.badge;
-                return (
-                  <View key={item.id} style={styles.celebrationCard}>
+          </View>
+
+
+
+          {/* Filtered Celebration Cards List / Grid */}
+          <View style={styles.resultsContainer}>
+            <View style={styles.resultsHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.resultsTitle}>
+                  {selectedCelebrationTab === 'ALL'
+                    ? (selectedSubCategory !== 'ALL'
+                      ? `${currentSubCategories.find((s) => s.id === selectedSubCategory)?.label || 'Curated'} Listings`
+                      : 'Curated Listings')
+                    : `${EXPLORE_CELEBRATION_CATEGORIES.find((c) => c.id === selectedCelebrationTab)?.title || OCCASION_HIERARCHIES[selectedCelebrationTab]?.title || selectedCelebrationTab} Listings`}
+                </Text>
+                <Text style={styles.resultsCountBadge}>{filteredItems.length} options found</Text>
+              </View>
+
+              {/* View Mode Toggle: List / Grid */}
+              <View style={styles.viewModeToggle}>
+                <TouchableOpacity
+                  style={[styles.viewModeBtn, viewMode === 'list' && styles.viewModeBtnActive]}
+                  onPress={() => setViewMode('list')}
+                  activeOpacity={0.8}
+                >
+                  <List size={16} color={viewMode === 'list' ? '#e11d48' : '#64748b'} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.viewModeBtn, viewMode === 'grid' && styles.viewModeBtnActive]}
+                  onPress={() => setViewMode('grid')}
+                  activeOpacity={0.8}
+                >
+                  <LayoutGrid size={16} color={viewMode === 'grid' ? '#e11d48' : '#64748b'} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {filteredItems.length === 0 ? (
+              <View style={styles.emptyResultsBox}>
+                <SlidersHorizontal size={40} color="#cbd5e1" />
+                <Text style={styles.emptyResultsTitle}>No Matching Celebrations Found</Text>
+                <Text style={styles.emptyResultsSub}>Try one of these trending celebration themes:</Text>
+
+                <View style={styles.emptyPromptRow}>
+                  <TouchableOpacity
+                    style={styles.emptyPromptChip}
+                    onPress={() => {
+                      setSelectedCelebrationTab('WEDDING');
+                      setSelectedSubCategory('ALL');
+                      setFilters(DEFAULT_FILTERS);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.emptyPromptChipText}>Weddings</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.emptyPromptChip}
+                    onPress={() => {
+                      setSelectedCelebrationTab('BIRTHDAY');
+                      setSelectedSubCategory('ALL');
+                      setFilters(DEFAULT_FILTERS);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.emptyPromptChipText}>Birthdays</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.emptyPromptChip}
+                    onPress={() => {
+                      setSelectedCelebrationTab('CATERING');
+                      setSelectedSubCategory('ALL');
+                      setFilters(DEFAULT_FILTERS);
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.emptyPromptChipText}>Catering Buffets</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <TouchableOpacity
+                  style={styles.resetFiltersBtn}
+                  onPress={() => {
+                    setFilters(DEFAULT_FILTERS);
+                    setSelectedCelebrationTab('ALL');
+                    setSelectedSubCategory('ALL');
+                    setSearchQuery('');
+                  }}
+                >
+                  <Text style={styles.resetFiltersBtnText}>Reset All Filters</Text>
+                </TouchableOpacity>
+              </View>
+            ) : viewMode === 'grid' ? (
+              <View style={styles.gridCardsWrap}>
+                {filteredItems.map((item) => {
+                  const isLiked = likedIds.includes(item.id);
+                  const isTicket = item.itemType === 'TICKET' || (item.type?.toLowerCase().includes('ticket') || item.type?.toLowerCase().includes('pass'));
+                  return (
                     <TouchableOpacity
-                      activeOpacity={0.9}
+                      key={item.id}
+                      style={styles.gridCelebrationCard}
                       onPress={() => handleOpenDetail(item)}
-                      style={styles.cardCover}
+                      activeOpacity={0.9}
                     >
-                      {(() => {
-                        const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(item);
-                        return (
-                          <>
-                            <Image source={uri ? { uri } : source} style={styles.cardImg} />
-                            <HappylokamWatermark size="medium" showCenterCurated={!isVendorPhoto} />
-                          </>
-                        );
-                      })()}
-                      <View style={styles.cardCoverOverlay} />
-
-                      {/* Top Left Item Type Badge & Verified Badge */}
-                      <View style={{ position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 10 }}>
-                        <View style={styles.cardTypePill}>
-                          {isTicket ? <Ticket size={11} color="#ffffff" /> : <Calendar size={11} color="#ffffff" />}
-                          <Text style={styles.cardTypePillText}>{isTicket ? 'DIGITAL PASS' : 'RESERVATION'}</Text>
-                        </View>
-                        <View style={styles.cardVerifiedPillExplore}>
-                          <ShieldCheck size={10} color="#059669" />
-                          <Text style={styles.cardVerifiedTextExplore}>Verified</Text>
-                        </View>
+                      <View style={styles.gridCardCover}>
+                        {(() => {
+                          const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(item);
+                          return (
+                            <>
+                              <Image source={uri ? { uri } : source} style={styles.gridCardImg} />
+                              <HappylokamWatermark size="small" showCenterCurated={!isVendorPhoto} />
+                            </>
+                          );
+                        })()}
+                        <TouchableOpacity
+                          style={styles.cardLikeBtnMini}
+                          onPress={() => toggleLike(item)}
+                          activeOpacity={0.8}
+                        >
+                          <Heart size={13} color={isLiked ? '#e11d48' : '#ffffff'} fill={isLiked ? '#e11d48' : 'transparent'} />
+                        </TouchableOpacity>
                       </View>
-
-                      {/* Top Right Corner Tag */}
-                      {Boolean(cornerTag) && (
-                        <View style={styles.cardCornerTagPill}>
-                          <Sparkles size={10} color="#ffffff" />
-                          <Text style={styles.cardCornerTagText}>{cornerTag}</Text>
-                        </View>
-                      )}
-
-                      {/* Wishlist Button */}
-                      <TouchableOpacity
-                        style={styles.cardLikeBtn}
-                        onPress={() => toggleLike(item)}
-                        activeOpacity={0.8}
-                      >
-                        <Heart
-                          size={15}
-                          color={isLiked ? '#e11d48' : '#ffffff'}
-                          fill={isLiked ? '#e11d48' : 'transparent'}
-                        />
-                      </TouchableOpacity>
-                    </TouchableOpacity>
-
-                    {/* Card Body */}
-                    <View style={styles.cardDetails}>
-                      <View style={styles.cardTypeRow}>
-                        <View style={styles.typeTag}>
-                          <Text style={styles.typeTagText}>{item.type || 'Celebration'}</Text>
-                        </View>
+                      <View style={styles.gridCardDetails}>
+                        <Text style={styles.gridItemType} numberOfLines={1}>{item.type || 'Celebration'}</Text>
+                        <Text style={styles.gridItemTitle} numberOfLines={1}>{item.title}</Text>
                         {Boolean(formatDisplayPrice(item.price, item.priceUnit, isTicket)) && (
-                          <Text style={styles.cardPriceText}>
+                          <Text style={styles.gridItemPrice}>
                             {formatDisplayPrice(item.price, item.priceUnit, isTicket)}
                           </Text>
                         )}
-                      </View>
-
-                      <TouchableOpacity onPress={() => handleOpenDetail(item)} activeOpacity={0.8}>
-                        <Text style={styles.itemTitle} numberOfLines={1}>
-                          {item.title}
-                        </Text>
-                        {item.subtitle ? (
-                          <Text style={styles.itemSubtitle} numberOfLines={1}>
-                            {item.subtitle}
-                          </Text>
+                        {(item.capacity || item.maxGuests) ? (
+                          <Text style={styles.gridItemCap} numberOfLines={1}>👥 Up to {item.capacity || item.maxGuests}</Text>
                         ) : null}
-                      </TouchableOpacity>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ) : (
+              <View style={styles.cardsGrid}>
+                {filteredItems.map((item) => {
+                  const isLiked = likedIds.includes(item.id);
+                  const isTicket = item.itemType === 'TICKET' || (item.type?.toLowerCase().includes('ticket') || item.type?.toLowerCase().includes('pass'));
+                  const cornerTag = item.cornerTag || item.tag || item.badge;
+                  return (
+                    <View key={item.id} style={styles.celebrationCard}>
+                      <TouchableOpacity
+                        activeOpacity={0.9}
+                        onPress={() => handleOpenDetail(item)}
+                        style={styles.cardCover}
+                      >
+                        {(() => {
+                          const { uri, source, isVendorPhoto } = getItemCelebrationPhoto(item);
+                          return (
+                            <>
+                              <Image source={uri ? { uri } : source} style={styles.cardImg} />
+                              <HappylokamWatermark size="medium" showCenterCurated={!isVendorPhoto} />
+                            </>
+                          );
+                        })()}
+                        <View style={styles.cardCoverOverlay} />
 
-                      {item.location && (
-                        <View style={styles.itemLocRow}>
-                          <MapPin size={12} color="#e11d48" />
-                          <Text style={styles.itemLocText} numberOfLines={1}>
-                            {item.location}
-                          </Text>
-                          {userCoords && item.latitude && item.longitude ? (
-                            <Text style={styles.distanceInlineText}>
-                              • {formatDistance(calculateDistanceKm(userCoords.latitude, userCoords.longitude, item.latitude, item.longitude))}
-                            </Text>
-                          ) : null}
-                        </View>
-                      )}
-
-                      {/* Capacity Badge in Item Bar */}
-                      {(item.capacity || item.maxGuests) ? (
-                        <View style={styles.cardCapacityRow}>
-                          <View style={styles.cardCapacityBadge}>
-                            <User size={11} color="#2563eb" style={{ marginRight: 4 }} />
-                            <Text style={styles.cardCapacityText}>
-                              {item.minGuests
-                                ? `${item.minGuests} – ${item.capacity || item.maxGuests} Guests`
-                                : `Up to ${item.capacity || item.maxGuests} Guests`}
-                            </Text>
+                        {/* Top Left Item Type Badge & Verified Badge */}
+                        <View style={{ position: 'absolute', top: 12, left: 12, flexDirection: 'row', alignItems: 'center', gap: 6, zIndex: 10 }}>
+                          <View style={styles.cardTypePill}>
+                            {isTicket ? <Ticket size={11} color="#ffffff" /> : <Calendar size={11} color="#ffffff" />}
+                            <Text style={styles.cardTypePillText}>{isTicket ? 'DIGITAL PASS' : 'RESERVATION'}</Text>
+                          </View>
+                          <View style={styles.cardVerifiedPillExplore}>
+                            <ShieldCheck size={10} color="#059669" />
+                            <Text style={styles.cardVerifiedTextExplore}>Verified</Text>
                           </View>
                         </View>
-                      ) : null}
 
-                      {/* Dual Action Buttons: Details + Reserve */}
-                      <View style={styles.cardActionRow}>
+                        {/* Top Right Corner Tag */}
+                        {Boolean(cornerTag) && (
+                          <View style={styles.cardCornerTagPill}>
+                            <Sparkles size={10} color="#ffffff" />
+                            <Text style={styles.cardCornerTagText}>{cornerTag}</Text>
+                          </View>
+                        )}
+
+                        {/* Wishlist Button */}
                         <TouchableOpacity
-                          style={styles.viewDetailBtn}
-                          onPress={() => handleOpenDetail(item)}
+                          style={styles.cardLikeBtn}
+                          onPress={() => toggleLike(item)}
                           activeOpacity={0.8}
                         >
-                          <Text style={styles.viewDetailBtnText}>Details</Text>
+                          <Heart
+                            size={15}
+                            color={isLiked ? '#e11d48' : '#ffffff'}
+                            fill={isLiked ? '#e11d48' : 'transparent'}
+                          />
+                        </TouchableOpacity>
+                      </TouchableOpacity>
+
+                      {/* Card Body */}
+                      <View style={styles.cardDetails}>
+                        <View style={styles.cardTypeRow}>
+                          <View style={styles.typeTag}>
+                            <Text style={styles.typeTagText}>{item.type || 'Celebration'}</Text>
+                          </View>
+                          {Boolean(formatDisplayPrice(item.price, item.priceUnit, isTicket)) && (
+                            <Text style={styles.cardPriceText}>
+                              {formatDisplayPrice(item.price, item.priceUnit, isTicket)}
+                            </Text>
+                          )}
+                        </View>
+
+                        <TouchableOpacity onPress={() => handleOpenDetail(item)} activeOpacity={0.8}>
+                          <Text style={styles.itemTitle} numberOfLines={1}>
+                            {item.title}
+                          </Text>
+                          {item.subtitle ? (
+                            <Text style={styles.itemSubtitle} numberOfLines={1}>
+                              {item.subtitle}
+                            </Text>
+                          ) : null}
                         </TouchableOpacity>
 
-                        <TouchableOpacity
-                          style={styles.bookNowBtn}
-                          onPress={() => handleBookNow(item)}
-                          activeOpacity={0.85}
-                        >
-                          {isTicket ? <Ticket size={14} color="#ffffff" /> : <Calendar size={14} color="#ffffff" />}
-                          <Text style={styles.bookNowBtnText}>{isTicket ? 'Book Pass' : 'Reserve'}</Text>
-                        </TouchableOpacity>
+                        {item.location && (
+                          <View style={styles.itemLocRow}>
+                            <MapPin size={12} color="#e11d48" />
+                            <Text style={styles.itemLocText} numberOfLines={1}>
+                              {item.location}
+                            </Text>
+                            {userCoords && item.latitude && item.longitude ? (
+                              <Text style={styles.distanceInlineText}>
+                                • {formatDistance(calculateDistanceKm(userCoords.latitude, userCoords.longitude, item.latitude, item.longitude))}
+                              </Text>
+                            ) : null}
+                          </View>
+                        )}
+
+                        {/* Capacity Badge in Item Bar */}
+                        {(item.capacity || item.maxGuests) ? (
+                          <View style={styles.cardCapacityRow}>
+                            <View style={styles.cardCapacityBadge}>
+                              <User size={11} color="#2563eb" style={{ marginRight: 4 }} />
+                              <Text style={styles.cardCapacityText}>
+                                {item.minGuests
+                                  ? `${item.minGuests} – ${item.capacity || item.maxGuests} Guests`
+                                  : `Up to ${item.capacity || item.maxGuests} Guests`}
+                              </Text>
+                            </View>
+                          </View>
+                        ) : null}
+
+                        {/* Dual Action Buttons: Details + Reserve */}
+                        <View style={styles.cardActionRow}>
+                          <TouchableOpacity
+                            style={styles.viewDetailBtn}
+                            onPress={() => handleOpenDetail(item)}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={styles.viewDetailBtnText}>Details</Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={styles.bookNowBtn}
+                            onPress={() => handleBookNow(item)}
+                            activeOpacity={0.85}
+                          >
+                            {isTicket ? <Ticket size={14} color="#ffffff" /> : <Calendar size={14} color="#ffffff" />}
+                            <Text style={styles.bookNowBtnText}>{isTicket ? 'Book Pass' : 'Reserve'}</Text>
+                          </TouchableOpacity>
+                        </View>
                       </View>
                     </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        </View>
-      </ScrollView>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        </ScrollView>
 
-      {/* Advanced Filter Modal */}
-      <AdvancedFilterModal
-        visible={isFilterModalOpen}
-        filters={filters}
-        totalMatches={filteredItems.length}
-        onClose={() => setIsFilterModalOpen(false)}
-        onApply={(updated) => setFilters(updated)}
-        onReset={() => setFilters(DEFAULT_FILTERS)}
-      />
+        {/* Advanced Filter Modal */}
+        <AdvancedFilterModal
+          visible={isFilterModalOpen}
+          filters={filters}
+          totalMatches={filteredItems.length}
+          onClose={() => setIsFilterModalOpen(false)}
+          onApply={(updated) => setFilters(updated)}
+          onReset={() => setFilters(DEFAULT_FILTERS)}
+        />
 
-      {/* Review Booking / Payment Modal */}
-      <PaymentModal
-        visible={!!checkoutItem}
-        item={checkoutItem}
-        onClose={() => setCheckoutItem(null)}
-        onSuccess={() => {
-          setCheckoutItem(null);
-        }}
-      />
+        {/* Review Booking / Payment Modal */}
+        <PaymentModal
+          visible={!!checkoutItem}
+          item={checkoutItem}
+          onClose={() => setCheckoutItem(null)}
+          onSuccess={() => {
+            setCheckoutItem(null);
+          }}
+        />
 
-      {/* Sidebar Drawer */}
-      <SidebarDrawer
-        visible={isSidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        onOpenWallet={() => setWalletOpen(true)}
-      />
+        {/* Sidebar Drawer */}
+        <SidebarDrawer
+          visible={isSidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          onOpenWallet={() => setWalletOpen(true)}
+        />
 
-      {/* Wallet Modal */}
-      <WalletModal
-        visible={isWalletOpen}
-        onClose={() => setWalletOpen(false)}
-        balance={0}
-      />
+        {/* Wallet Modal */}
+        <WalletModal
+          visible={isWalletOpen}
+          onClose={() => setWalletOpen(false)}
+          balance={0}
+        />
       </View>
     </SwipeTabContainer>
   );
