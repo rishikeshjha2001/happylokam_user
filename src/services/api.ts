@@ -533,7 +533,7 @@ export const chatWithSarahAI = async (
       method: 'POST',
       body: JSON.stringify({ messages, prompt, location }),
     });
-    return await res.json();
+    return res;
   } catch (err: any) {
     console.warn('chatWithSarahAI error:', err);
     return null;
@@ -549,7 +549,7 @@ export const nlpSearchListings = async (query: string): Promise<any> => {
       method: 'POST',
       body: JSON.stringify({ query }),
     });
-    return await res.json();
+    return res;
   } catch (err: any) {
     console.warn('nlpSearchListings error:', err);
     return null;
@@ -564,7 +564,7 @@ export const getSarahQuickPrompts = async (): Promise<any> => {
     const res = await fetchWithAuth('/ai/quick-prompts', {
       method: 'GET',
     });
-    return await res.json();
+    return res;
   } catch (err: any) {
     console.warn('getSarahQuickPrompts error:', err);
     return { success: true, prompts: [] };

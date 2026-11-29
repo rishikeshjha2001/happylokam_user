@@ -40,6 +40,7 @@ export default function RootLayout() {
       } finally {
         SplashScreen.hideAsync();
         startCinematicSplash();
+        setTimeout(() => setIsAppReady(true), 1800);
       }
     }
     prepare();
