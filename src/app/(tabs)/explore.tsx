@@ -34,7 +34,8 @@ import {
   Users,
 } from 'lucide-react-native';
 import { DbCategory } from '../../constants/databaseModels';
-import { getVenues, getPackages, getCategories } from '../../services/api';
+import { getVenues, getPackages, getCategories, nlpSearchListings } from '../../services/api';
+import SarahAiModal from '../../components/SarahAiModal';
 import { getAdminCustomSections, getAdminCustomCategories, getAdvanceFilters } from '../../services/adminSections';
 import RoomDatabase from '../../services/roomDatabase';
 import { calculateDistanceKm, formatDistance } from '../../utils/distance';
@@ -237,6 +238,43 @@ export default function ExploreTab() {
   // Advanced Filters State
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
+
+  // Sarah AI & NLP Search State
+  const [isSarahModalOpen, setIsSarahModalOpen] = useState(false);
+  const [nlpEntities, setNlpEntities] = useState<any | null>(null);
+  const [isNlpSearching, setIsNlpSearching] = useState(false);
+
+  const executeNlpSearch = async (text: string) => {
+    const raw = text.trim();
+    if (!raw || raw.split(/\s+/).length < 2) return;
+    setIsNlpSearching(true);
+    try {
+      const res = await nlpSearchListings(raw);
+      if (res && res.success && res.entities) {
+        setNlpEntities(res.entities);
+        // If celebrationType detected, set tab
+        if (res.entities.celebrationType) {
+          const tab = resolveCelebrationTab(res.entities.celebrationType);
+          if (tab !== 'ALL') setSelectedCelebrationTab(tab);
+        }
+        // If maxBudget detected, apply to filters
+        if (res.entities.maxBudget) {
+          setFilters((prev) => ({
+            ...prev,
+            maxPrice: Math.min(res.entities.maxBudget, 500000),
+          }));
+        }
+        // If dietary detected
+        if (res.entities.foodPreference === 'VEG') {
+          setFilters((prev) => ({ ...prev, foodPreference: 'veg' }));
+        }
+      }
+    } catch (e) {
+      console.warn('executeNlpSearch error:', e);
+    } finally {
+      setIsNlpSearching(false);
+    }
+  };
 
   const activeOccasionHierarchy = useMemo(() => {
     if (selectedCelebrationTab !== 'ALL') {
@@ -1113,23 +1151,120 @@ export default function ExploreTab() {
           {/* Title & Filter Trigger */}
           <View style={styles.headerSection}>
             <View style={styles.titleRow}>
-              <View>
+              <View style={{ flex: 1, marginRight: 8 }}>
                 <Text style={styles.pageTitle}>Explore</Text>
-                <Text style={styles.pageSub}>Handcrafted venues, dining & verified artists</Text>
+                <Text style={styles.pageSub}>Handcrafted venues & verified artists</Text>
               </View>
 
-              {/* Advanced Filters Button */}
-              <TouchableOpacity
-                style={[styles.advancedFilterTrigger, activeFilterCount > 0 && styles.advancedFilterTriggerActive]}
-                onPress={() => setIsFilterModalOpen(true)}
-                activeOpacity={0.85}
-              >
-                <SlidersHorizontal size={16} color={activeFilterCount > 0 ? '#ffffff' : '#e11d48'} />
-                <Text style={[styles.advancedFilterTriggerText, activeFilterCount > 0 && styles.advancedFilterTriggerTextActive]}>
-                  Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
-                </Text>
-              </TouchableOpacity>
+              <View style={styles.headerActionBtns}>
+                {/* Sarah AI Trigger */}
+                <TouchableOpacity
+                  style={styles.sarahExploreBtn}
+                  onPress={() => setIsSarahModalOpen(true)}
+                  activeOpacity={0.85}
+                >
+                  <View style={styles.sarahExploreAvatar}>
+                    <Text style={styles.sarahExploreAvatarText}>S</Text>
+                  </View>
+                  <Text style={styles.sarahExploreBtnText}>Sarah AI</Text>
+                </TouchableOpacity>
+
+                {/* Advanced Filters Button */}
+                <TouchableOpacity
+                  style={[styles.advancedFilterTrigger, activeFilterCount > 0 && styles.advancedFilterTriggerActive]}
+                  onPress={() => setIsFilterModalOpen(true)}
+                  activeOpacity={0.85}
+                >
+                  <SlidersHorizontal size={15} color={activeFilterCount > 0 ? '#ffffff' : '#e11d48'} />
+                  <Text style={[styles.advancedFilterTriggerText, activeFilterCount > 0 && styles.advancedFilterTriggerTextActive]}>
+                    Filters {activeFilterCount > 0 ? `(${activeFilterCount})` : ''}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
+
+            {/* Smart NLP Natural Language Search Bar */}
+            <View style={styles.nlpSearchBarWrap}>
+              <Search size={16} color="#94a3b8" />
+              <TextInput
+                style={styles.nlpSearchInput}
+                placeholder="Search or ask: 300-guest AC hall in Patna under 2.5L..."
+                placeholderTextColor="#94a3b8"
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                onSubmitEditing={() => executeNlpSearch(searchQuery)}
+                returnKeyType="search"
+              />
+              {searchQuery.length > 0 && (
+                <TouchableOpacity onPress={() => setSearchQuery('')} style={{ padding: 4 }}>
+                  <X size={14} color="#94a3b8" />
+                </TouchableOpacity>
+              )}
+              {searchQuery.trim().length > 3 && (
+                <TouchableOpacity
+                  onPress={() => executeNlpSearch(searchQuery)}
+                  style={styles.nlpSubmitBtn}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.nlpSubmitBtnText}>
+                    {isNlpSearching ? '...' : 'AI'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* AI Extracted Blueprint Banner */}
+            {nlpEntities && (
+              <View style={styles.nlpBlueprintCard}>
+                <View style={styles.nlpBlueprintHeader}>
+                  <View style={styles.nlpBadgeRow}>
+                    <Text style={styles.nlpBlueprintTag}>Sarah AI Blueprint</Text>
+                    <Text style={styles.nlpBlueprintSub}>Natural Language Matched</Text>
+                  </View>
+                  <TouchableOpacity onPress={() => setNlpEntities(null)} style={{ padding: 2 }}>
+                    <X size={14} color="#94a3b8" />
+                  </TouchableOpacity>
+                </View>
+                <Text style={styles.nlpSummaryText}>{nlpEntities.summary}</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.nlpChipsRow}>
+                  {nlpEntities.celebrationType && (
+                    <View style={styles.nlpChip}>
+                      <Text style={styles.nlpChipText}>🎉 {nlpEntities.celebrationType.replace(/_/g, ' ')}</Text>
+                    </View>
+                  )}
+                  {nlpEntities.category && (
+                    <View style={styles.nlpChip}>
+                      <Text style={styles.nlpChipText}>🏷️ {nlpEntities.category}</Text>
+                    </View>
+                  )}
+                  {nlpEntities.subCategory && (
+                    <View style={styles.nlpChip}>
+                      <Text style={styles.nlpChipText}>📍 {nlpEntities.subCategory}</Text>
+                    </View>
+                  )}
+                  {nlpEntities.city && (
+                    <View style={styles.nlpChip}>
+                      <Text style={styles.nlpChipText}>🏙️ {nlpEntities.city}</Text>
+                    </View>
+                  )}
+                  {nlpEntities.maxBudget && (
+                    <View style={styles.nlpChip}>
+                      <Text style={styles.nlpChipText}>💰 ≤ ₹{nlpEntities.maxBudget.toLocaleString('en-IN')}</Text>
+                    </View>
+                  )}
+                  {nlpEntities.guestCount && (
+                    <View style={styles.nlpChip}>
+                      <Text style={styles.nlpChipText}>👥 {nlpEntities.guestCount} Guests</Text>
+                    </View>
+                  )}
+                  {nlpEntities.foodPreference && (
+                    <View style={styles.nlpChip}>
+                      <Text style={styles.nlpChipText}>🥗 {nlpEntities.foodPreference}</Text>
+                    </View>
+                  )}
+                </ScrollView>
+              </View>
+            )}
           </View>
 
           {/* Celebrations & Events - Photo-Rich Grid */}
@@ -1497,6 +1632,14 @@ export default function ExploreTab() {
           onClose={() => setWalletOpen(false)}
           balance={0}
         />
+
+        {/* Sarah AI Concierge Modal */}
+        <SarahAiModal
+          visible={isSarahModalOpen}
+          onClose={() => setIsSarahModalOpen(false)}
+          initialQuery={searchQuery}
+          userCity="Patna"
+        />
       </View>
     </SwipeTabContainer>
   );
@@ -1596,6 +1739,125 @@ const styles = StyleSheet.create({
   advancedFilterTriggerActive: {
     backgroundColor: '#e11d48',
     borderColor: '#e11d48',
+  },
+  headerActionBtns: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sarahExploreBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4.5,
+    backgroundColor: '#fff1f2',
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 12,
+  },
+  sarahExploreAvatar: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#e11d48',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sarahExploreAvatarText: {
+    color: '#ffffff',
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  sarahExploreBtnText: {
+    color: '#e11d48',
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  nlpSearchBarWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f1f5f9',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    marginTop: 12,
+    gap: 8,
+  },
+  nlpSearchInput: {
+    flex: 1,
+    fontSize: 12.5,
+    color: '#0f172a',
+    paddingVertical: 6,
+  },
+  nlpSubmitBtn: {
+    backgroundColor: '#e11d48',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  nlpSubmitBtnText: {
+    color: '#ffffff',
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  nlpBlueprintCard: {
+    marginTop: 10,
+    backgroundColor: '#fff1f2',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+    padding: 10,
+    gap: 6,
+  },
+  nlpBlueprintHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  nlpBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  nlpBlueprintTag: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#9f1239',
+  },
+  nlpBlueprintSub: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#be123c',
+    backgroundColor: '#ffe4e6',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 6,
+  },
+  nlpSummaryText: {
+    fontSize: 11,
+    color: '#334155',
+    lineHeight: 16,
+  },
+  nlpChipsRow: {
+    flexDirection: 'row',
+    gap: 6,
+    paddingTop: 2,
+  },
+  nlpChip: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  nlpChipText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#881337',
   },
   advancedFilterTriggerText: {
     fontSize: 12,

@@ -76,6 +76,7 @@ import SidebarDrawer from '../../components/SidebarDrawer';
 import WalletModal from '../../components/WalletModal';
 import AdminSectionModal from '../../components/AdminSectionModal';
 import CelebrationDialog from '../../components/CelebrationDialog';
+import SarahAiModal from '../../components/SarahAiModal';
 import AdvancedFilterModal, {
   FilterState,
   DEFAULT_FILTERS,
@@ -390,6 +391,7 @@ export default function HomeTab() {
   const [detectingGps, setDetectingGps] = useState(false);
   const [userCoords, setUserCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  const [isSarahModalOpen, setIsSarahModalOpen] = useState(false);
   const [homeFilters, setHomeFilters] = useState<FilterState>(DEFAULT_FILTERS);
 
   // Animated Scroll Value for Center-Enlarged Celebrations Carousel
@@ -898,6 +900,18 @@ export default function HomeTab() {
                 <Text style={styles.cleanSignInText}>Sign In</Text>
               </TouchableOpacity>
             )}
+
+            {/* Sarah AI Concierge Button */}
+            <TouchableOpacity
+              style={styles.sarahHeaderBtn}
+              onPress={() => setIsSarahModalOpen(true)}
+              activeOpacity={0.8}
+            >
+              <View style={styles.sarahHeaderAvatar}>
+                <Text style={styles.sarahHeaderAvatarText}>S</Text>
+              </View>
+              <Text style={styles.sarahHeaderBtnText}>Sarah AI</Text>
+            </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.cleanBellBtn}
@@ -2018,6 +2032,13 @@ export default function HomeTab() {
           onConfirm={() => BackHandler.exitApp()}
           onCancel={() => setShowExitDialog(false)}
         />
+
+        {/* Sarah AI Luxury Concierge */}
+        <SarahAiModal
+          visible={isSarahModalOpen}
+          onClose={() => setIsSarahModalOpen(false)}
+          userCity={selectedCity}
+        />
     </View>
   );
 }
@@ -2133,6 +2154,40 @@ const styles = StyleSheet.create({
   cleanUserText: {
     color: '#0f172a',
     fontSize: 12,
+    fontWeight: '800',
+  },
+  sarahHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4.5,
+    backgroundColor: '#fff1f2',
+    borderWidth: 1,
+    borderColor: '#fecdd3',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 16,
+    shadowColor: '#e11d48',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  sarahHeaderAvatar: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#e11d48',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sarahHeaderAvatarText: {
+    color: '#ffffff',
+    fontSize: 10,
+    fontWeight: '900',
+  },
+  sarahHeaderBtnText: {
+    color: '#e11d48',
+    fontSize: 11,
     fontWeight: '800',
   },
   cleanBellBtn: {

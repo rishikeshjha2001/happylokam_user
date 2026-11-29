@@ -520,4 +520,55 @@ export const verifyRazorpayPayment = async (payload: {
   }
 };
 
+/**
+ * Sarah AI Multi-turn Concierge Chat
+ */
+export const chatWithSarahAI = async (
+  messages: Array<{ role: string; content: string }>,
+  prompt?: string,
+  location?: string
+): Promise<any> => {
+  try {
+    const res = await fetchWithAuth('/ai/chat', {
+      method: 'POST',
+      body: JSON.stringify({ messages, prompt, location }),
+    });
+    return await res.json();
+  } catch (err: any) {
+    console.warn('chatWithSarahAI error:', err);
+    return null;
+  }
+};
+
+/**
+ * Natural Language Celebration Search
+ */
+export const nlpSearchListings = async (query: string): Promise<any> => {
+  try {
+    const res = await fetchWithAuth('/ai/nlp-search', {
+      method: 'POST',
+      body: JSON.stringify({ query }),
+    });
+    return await res.json();
+  } catch (err: any) {
+    console.warn('nlpSearchListings error:', err);
+    return null;
+  }
+};
+
+/**
+ * Sarah AI Quick Prompts
+ */
+export const getSarahQuickPrompts = async (): Promise<any> => {
+  try {
+    const res = await fetchWithAuth('/ai/quick-prompts', {
+      method: 'GET',
+    });
+    return await res.json();
+  } catch (err: any) {
+    console.warn('getSarahQuickPrompts error:', err);
+    return { success: true, prompts: [] };
+  }
+};
+
 export default apiClient;
