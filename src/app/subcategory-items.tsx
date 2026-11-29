@@ -90,6 +90,99 @@ const QUICK_FILTERS = [
   { id: 'price_high', label: '📈 Price: High to Low' },
 ];
 
+const CURATED_CELEBRATION_ITEMS = [
+  {
+    id: 'curated_dj_1',
+    title: 'SoundX Pro DJ & Cold Pyro FX',
+    subtitle: 'High-Wattage EDM & Club Music Rig',
+    category: 'DJ_MUSIC',
+    type: 'DJ_MUSIC',
+    subCategory: 'Private Party DJ & Sound',
+    price: 35000,
+    priceUnit: 'per night',
+    rating: 4.9,
+    reviews: 78,
+    location: 'Patna & Bihar',
+    image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=800&q=80',
+    description: '12,000W JBL sound line-array, cold spark pyro guns, moving-head LED beam lights, dry-ice blast, and live party DJ.',
+    features: ['12,000W JBL Sound', 'Cold Spark Guns', 'LED Dance Floor', 'Live DJ Mixing'],
+    supportedCelebrations: ['BACHELOR_PARTY', 'WEDDING', 'BIRTHDAY', 'CORPORATE', 'REUNION'],
+    tags: ['DJ', 'Music', 'Sound', 'Party', 'EDM', 'Bachelor'],
+  },
+  {
+    id: 'curated_dj_2',
+    title: 'Punjabi Dhol Beats & Bass Rig',
+    subtitle: 'Authentic Live Dhol Squad',
+    category: 'DJ_MUSIC',
+    type: 'DJ_MUSIC',
+    subCategory: 'Baraat DJ & Punjabi Dhol',
+    price: 24000,
+    priceUnit: 'per event',
+    rating: 4.9,
+    reviews: 52,
+    location: 'Patna & NCR',
+    image: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=800&q=80',
+    description: 'High-energy live Punjabi Dhol players combined with custom electronic sound rig and low-fog dry ice blast.',
+    features: ['Live Dhol Players', 'Low-Fog Dry Ice', 'Bass Boost Rig', 'Wireless Mics'],
+    supportedCelebrations: ['BACHELOR_PARTY', 'WEDDING', 'BIRTHDAY', 'SANGEET'],
+    tags: ['Dhol', 'DJ', 'Music', 'Party'],
+  },
+  {
+    id: 'curated_villa_1',
+    title: 'Palm Breeze Luxury Pool Farmhouse',
+    subtitle: 'Private Pool Villa & Open Lawn',
+    category: 'VENUE',
+    type: 'VENUE',
+    subCategory: 'Private Pool Villas & Lawns',
+    price: 45000,
+    priceUnit: 'per night',
+    rating: 4.9,
+    reviews: 42,
+    location: 'Bihta Road, Patna',
+    image: 'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80',
+    description: 'Ultra-exclusive private villa with heated swimming pool, manicured party lawn, barbecue deck, and poolside lounge.',
+    features: ['Private Pool', 'Lawn Capacity 200', '4 AC Bedrooms', 'BBQ Grill'],
+    supportedCelebrations: ['BACHELOR_PARTY', 'BIRTHDAY', 'POOL_PARTY', 'REUNION'],
+    tags: ['Pool', 'Villa', 'Farmhouse', 'Bachelor Party', 'Lawn'],
+  },
+  {
+    id: 'curated_cocktail_1',
+    title: 'SkyLounge VIP Cocktail Tables & Bar',
+    subtitle: 'Rooftop Lounge & Signature Mocktails',
+    category: 'RESTAURANT',
+    type: 'RESTAURANT',
+    subCategory: 'Cocktail Lounges & VIP Tables',
+    price: 18000,
+    priceUnit: 'per table setup',
+    rating: 4.8,
+    reviews: 36,
+    location: 'Fraser Road, Patna',
+    image: 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=800&q=80',
+    description: 'Premium rooftop party lounge with reserved VIP tables, artisan cocktail mixers, gourmet appetizers, and ambient music.',
+    features: ['VIP Bottle Service', 'Gourmet Tapas', 'Rooftop Skyline', 'DJ Booth'],
+    supportedCelebrations: ['BACHELOR_PARTY', 'BIRTHDAY', 'CORPORATE'],
+    tags: ['Cocktail', 'Lounge', 'Bar', 'VIP', 'Bachelor'],
+  },
+  {
+    id: 'curated_photo_1',
+    title: 'Cinematic 4K Cinema & Aerial Drone',
+    subtitle: 'Award-Winning Celebration Cinematography',
+    category: 'PHOTOGRAPHY',
+    type: 'PHOTOGRAPHY',
+    subCategory: 'Pre-Wedding & 4K Cinema',
+    price: 55000,
+    priceUnit: 'per day',
+    rating: 5.0,
+    reviews: 95,
+    location: 'Patna & Bihar',
+    image: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?auto=format&fit=crop&w=800&q=80',
+    description: 'Full-frame Sony cinema cameras, DJI Inspire 4K drones, candid photography squad, and same-day teaser edit.',
+    features: ['Sony Cinema 4K', 'Aerial Drone', 'Candid Team', 'Same-Day Teaser'],
+    supportedCelebrations: ['WEDDING', 'BACHELOR_PARTY', 'ANNIVERSARY', 'BIRTHDAY'],
+    tags: ['Photography', '4K Drone', 'Cinema', 'Pre-Wedding'],
+  },
+];
+
 export default function SubCategoryItemsScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{
@@ -134,6 +227,10 @@ export default function SubCategoryItemsScreen() {
 
   useEffect(() => {
     setIsLoading(true);
+    const safetyTimer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1000);
+
     Promise.all([
       getVenues(),
       getPackages(),
@@ -142,6 +239,7 @@ export default function SubCategoryItemsScreen() {
       getCategories(),
     ])
       .then(([vList, pList, secList, adminCats]) => {
+        clearTimeout(safetyTimer);
         setVenues(vList || []);
         setPackages(pList || []);
 
@@ -171,7 +269,10 @@ export default function SubCategoryItemsScreen() {
         setAdminItems(combinedAdmin);
       })
       .catch(console.warn)
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        clearTimeout(safetyTimer);
+        setIsLoading(false);
+      });
 
     RoomDatabase.getFavorites().then((favs) => {
       setLikedIds(favs.map((f: any) => f.id));
@@ -274,7 +375,7 @@ export default function SubCategoryItemsScreen() {
 
   // Filter items matching strictly the selected subcategory & celebration
   const filteredItems = useMemo(() => {
-    const combined = [...venues, ...packages, ...adminItems];
+    const combined = [...venues, ...packages, ...adminItems, ...CURATED_CELEBRATION_ITEMS];
 
     const result = combined.filter((item) => {
       // 1. Primary Celebration Filter (if celebration is specific)

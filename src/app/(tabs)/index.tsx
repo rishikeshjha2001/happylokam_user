@@ -90,6 +90,11 @@ import {
 
 const { width } = Dimensions.get('window');
 
+const CELEB_CARD_WIDTH = Math.round(width * 0.44);
+const CELEB_CARD_MARGIN = 14;
+const CELEB_ITEM_SIZE = CELEB_CARD_WIDTH + CELEB_CARD_MARGIN;
+const CELEB_SPACER = (width - CELEB_CARD_WIDTH) / 2;
+
 const CELEBRATION_ADVANCED_PHOTOS: Record<string, any> = {
   WEDDING: { uri: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80' },
   BIRTHDAY: { uri: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=800&q=80' },
@@ -388,7 +393,11 @@ export default function HomeTab() {
   const [homeFilters, setHomeFilters] = useState<FilterState>(DEFAULT_FILTERS);
 
   // Animated Scroll Value for Center-Enlarged Celebrations Carousel
+  const celebScrollRef = useRef<any>(null);
   const celebScrollX = useRef(new Animated.Value(0)).current;
+  const celebActiveIndex = useRef(0);
+  const isCelebUserScrolling = useRef(false);
+  const celebResumeTimer = useRef<any>(null);
 
   // Curated lists blending database listings with rich defaults
   const liveVenues = React.useMemo(() => {
@@ -420,6 +429,38 @@ export default function HomeTab() {
     });
     return merged;
   }, [venues]);
+
+  // Dynamic Celebration Slider Categories (Curated or Dynamic Admin Categories)
+  const celebrationSliderList = React.useMemo(() => {
+    if (adminCategories && adminCategories.length > 0) {
+      return adminCategories.map((c) => ({
+        id: c.id,
+        label: c.name,
+        icon: c.tag || '✨',
+        image: c.image,
+        isAdminCategory: true,
+      }));
+    }
+    return PRIMARY_CELEBRATION_TABS.filter((t) => t.id !== 'ALL');
+  }, [adminCategories]);
+
+  // Auto-Loop Category Slider Animation
+  useEffect(() => {
+    const listLen = celebrationSliderList.length;
+    if (listLen <= 1) return;
+
+    const interval = setInterval(() => {
+      if (!isCelebUserScrolling.current && celebScrollRef.current) {
+        celebActiveIndex.current = (celebActiveIndex.current + 1) % listLen;
+        celebScrollRef.current.scrollTo({
+          x: celebActiveIndex.current * CELEB_ITEM_SIZE,
+          animated: true,
+        });
+      }
+    }, 2800);
+
+    return () => clearInterval(interval);
+  }, [celebrationSliderList.length]);
 
 
   const CITIES_LIST = [
@@ -876,102 +917,113 @@ export default function HomeTab() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#e11d48" />}
         >
           {/* ============================================================== */}
-          {/* 1. ANIMATED CELEBRATIONS & EVENTS CAROUSEL (CENTER ENLARGED)  */}
+          {/* 1. ANIMATED CELEBRATIONS & EVENTS CAROUSEL (AUTO-LOOPING)      */}
           {/* ============================================================== */}
           <View style={{ marginTop: 10, marginBottom: 10 }}>
-            {(() => {
-              const CELEB_CARD_WIDTH = Math.round(width * 0.44);
-              const CELEB_CARD_MARGIN = 14;
-              const CELEB_ITEM_SIZE = CELEB_CARD_WIDTH + CELEB_CARD_MARGIN;
-              const CELEB_SPACER = (width - CELEB_CARD_WIDTH) / 2;
-              const celebList = PRIMARY_CELEBRATION_TABS.filter((t) => t.id !== 'ALL');
+            <Animated.ScrollView
+              ref={celebScrollRef}
+              horizontal
+              nestedScrollEnabled={true}
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={CELEB_ITEM_SIZE}
+              decelerationRate="fast"
+              contentContainerStyle={{
+                paddingHorizontal: Math.max(CELEB_SPACER - CELEB_CARD_MARGIN / 2, 16),
+                paddingVertical: 14,
+              }}
+              onScroll={Animated.event(
+                [{ nativeEvent: { contentOffset: { x: celebScrollX } } }],
+                { useNativeDriver: true }
+              )}
+              onScrollBeginDrag={() => {
+                isCelebUserScrolling.current = true;
+                if (celebResumeTimer.current) clearTimeout(celebResumeTimer.current);
+              }}
+              onScrollEndDrag={(e) => {
+                const offX = e.nativeEvent.contentOffset.x;
+                celebActiveIndex.current = Math.max(0, Math.min(Math.round(offX / CELEB_ITEM_SIZE), celebrationSliderList.length - 1));
+                if (celebResumeTimer.current) clearTimeout(celebResumeTimer.current);
+                celebResumeTimer.current = setTimeout(() => {
+                  isCelebUserScrolling.current = false;
+                }, 2500);
+              }}
+              onMomentumScrollEnd={(e) => {
+                const offX = e.nativeEvent.contentOffset.x;
+                celebActiveIndex.current = Math.max(0, Math.min(Math.round(offX / CELEB_ITEM_SIZE), celebrationSliderList.length - 1));
+              }}
+              scrollEventThrottle={16}
+            >
+              {celebrationSliderList.map((celeb, idx) => {
+                const inputRange = [
+                  (idx - 1) * CELEB_ITEM_SIZE,
+                  idx * CELEB_ITEM_SIZE,
+                  (idx + 1) * CELEB_ITEM_SIZE,
+                ];
+                const scale = celebScrollX.interpolate({
+                  inputRange,
+                  outputRange: [0.90, 1.08, 0.90],
+                  extrapolate: 'clamp',
+                });
+                const opacity = celebScrollX.interpolate({
+                  inputRange,
+                  outputRange: [0.82, 1, 0.82],
+                  extrapolate: 'clamp',
+                });
+                const translateY = celebScrollX.interpolate({
+                  inputRange,
+                  outputRange: [4, -4, 4],
+                  extrapolate: 'clamp',
+                });
 
-              return (
-                <Animated.ScrollView
-                  horizontal
-                  nestedScrollEnabled={true}
-                  showsHorizontalScrollIndicator={false}
-                  snapToInterval={CELEB_ITEM_SIZE}
-                  decelerationRate="fast"
-                  contentContainerStyle={{
-                    paddingHorizontal: Math.max(CELEB_SPACER - CELEB_CARD_MARGIN / 2, 16),
-                    paddingVertical: 14,
-                  }}
-                  onScroll={Animated.event(
-                    [{ nativeEvent: { contentOffset: { x: celebScrollX } } }],
-                    { useNativeDriver: true }
-                  )}
-                  scrollEventThrottle={16}
-                >
-                  {celebList.map((celeb, idx) => {
-                    const inputRange = [
-                      (idx - 1) * CELEB_ITEM_SIZE,
-                      idx * CELEB_ITEM_SIZE,
-                      (idx + 1) * CELEB_ITEM_SIZE,
-                    ];
-                    const scale = celebScrollX.interpolate({
-                      inputRange,
-                      outputRange: [0.90, 1.08, 0.90],
-                      extrapolate: 'clamp',
-                    });
-                    const opacity = celebScrollX.interpolate({
-                      inputRange,
-                      outputRange: [0.82, 1, 0.82],
-                      extrapolate: 'clamp',
-                    });
-                    const translateY = celebScrollX.interpolate({
-                      inputRange,
-                      outputRange: [4, -4, 4],
-                      extrapolate: 'clamp',
-                    });
+                return (
+                  <Animated.View
+                    key={`celeb-anim-${celeb.id}-${idx}`}
+                    style={{
+                      width: CELEB_CARD_WIDTH,
+                      marginHorizontal: CELEB_CARD_MARGIN / 2,
+                      transform: [{ scale }, { translateY }],
+                      opacity,
+                    }}
+                  >
+                    <TouchableOpacity
+                      style={styles.celebOccasionCardAnimated}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/subcategories',
+                          params: {
+                            celebration: celeb.id,
+                            title: celeb.label,
+                            categoryId: (celeb as any).isAdminCategory ? celeb.id : undefined,
+                          },
+                        })
+                      }
+                      activeOpacity={0.9}
+                    >
+                      <Image
+                        source={getCelebrationImageSource(celeb)}
+                        style={styles.celebCardImageAnimated}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.celebCardOverlayAnimated} />
 
-                    return (
-                      <Animated.View
-                        key={`celeb-anim-${celeb.id}`}
-                        style={{
-                          width: CELEB_CARD_WIDTH,
-                          marginHorizontal: CELEB_CARD_MARGIN / 2,
-                          transform: [{ scale }, { translateY }],
-                          opacity,
-                        }}
-                      >
-                        <TouchableOpacity
-                          style={styles.celebOccasionCardAnimated}
-                          onPress={() =>
-                            router.push({
-                              pathname: '/subcategories',
-                              params: { celebration: celeb.id, title: celeb.label },
-                            })
-                          }
-                          activeOpacity={0.9}
-                        >
-                          <Image
-                            source={getCelebrationImageSource(celeb)}
-                            style={styles.celebCardImageAnimated}
-                            resizeMode="cover"
-                          />
-                          <View style={styles.celebCardOverlayAnimated} />
+                      {/* Top Occasion Pill */}
+                      <View style={styles.celebCardBadge}>
+                        <Text style={styles.celebCardBadgeText}>{celeb.icon} {celeb.label.toUpperCase()}</Text>
+                      </View>
 
-                          {/* Top Occasion Pill */}
-                          <View style={styles.celebCardBadge}>
-                            <Text style={styles.celebCardBadgeText}>{celeb.icon} {celeb.label.toUpperCase()}</Text>
-                          </View>
-
-                          {/* Bottom Card Title & Action */}
-                          <View style={styles.celebCardTextContainerAnimated}>
-                            <Text style={styles.celebCardTitleAnimated} numberOfLines={1}>{celeb.label}</Text>
-                            <View style={styles.celebCardActionRow}>
-                              <Text style={styles.celebCardActionText}>Explore Category</Text>
-                              <ChevronRight size={11} color="#f43f5e" />
-                            </View>
-                          </View>
-                        </TouchableOpacity>
-                      </Animated.View>
-                    );
-                  })}
-                </Animated.ScrollView>
-              );
-            })()}
+                      {/* Bottom Card Title & Action */}
+                      <View style={styles.celebCardTextContainerAnimated}>
+                        <Text style={styles.celebCardTitleAnimated} numberOfLines={1}>{celeb.label}</Text>
+                        <View style={styles.celebCardActionRow}>
+                          <Text style={styles.celebCardActionText}>Explore Category</Text>
+                          <ChevronRight size={11} color="#f43f5e" />
+                        </View>
+                      </View>
+                    </TouchableOpacity>
+                  </Animated.View>
+                );
+              })}
+            </Animated.ScrollView>
           </View>
 
           {/* ============================================================== */}

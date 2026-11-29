@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -27,6 +27,7 @@ import {
   OccasionSubCategory,
 } from '../constants/celebrationHierarchy';
 import { getItemCelebrationPhoto } from '../utils/celebrationPhoto';
+import { getAdminCustomCategories, AdminCustomCategory } from '../services/adminSections';
 import HappylokamWatermark from '../components/HappylokamWatermark';
 
 const { width } = Dimensions.get('window');
@@ -35,7 +36,15 @@ const CARD_WIDTH = (width - 44) / 2;
 export default function SubcategoriesScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams<{ celebration?: string; title?: string }>();
+  const params = useLocalSearchParams<{ celebration?: string; title?: string; categoryId?: string }>();
+
+  const [adminCategories, setAdminCategories] = useState<AdminCustomCategory[]>([]);
+
+  useEffect(() => {
+    getAdminCustomCategories().then((cats) => {
+      if (cats && Array.isArray(cats)) setAdminCategories(cats);
+    });
+  }, []);
 
   const celebrationKey = useMemo(() => {
     const raw = (params.celebration || 'WEDDING').toUpperCase();
@@ -46,16 +55,40 @@ export default function SubcategoriesScreen() {
     return found || 'WEDDING';
   }, [params.celebration]);
 
+  const matchedAdminCat = useMemo(() => {
+    if (params.categoryId) {
+      const byId = adminCategories.find((c) => c.id === params.categoryId);
+      if (byId) return byId;
+    }
+    return adminCategories.find(
+      (c) =>
+        c.id === celebrationKey ||
+        c.name.toUpperCase() === celebrationKey ||
+        (params.title && c.name.toLowerCase() === params.title.toLowerCase())
+    );
+  }, [adminCategories, params.categoryId, params.title, celebrationKey]);
+
   const hierarchy = useMemo(() => {
     return OCCASION_HIERARCHIES[celebrationKey] || OCCASION_HIERARCHIES.WEDDING;
   }, [celebrationKey]);
 
   const subCategories: OccasionSubCategory[] = useMemo(() => {
+    if (matchedAdminCat && matchedAdminCat.subCategories && matchedAdminCat.subCategories.length > 0) {
+      return matchedAdminCat.subCategories.map((s) => ({
+        id: s.id,
+        label: s.name,
+        icon: s.icon || '✨',
+        tagline: s.tagline || '',
+        categoryKey: (s.categoryKey as any) || 'VENUE',
+        image: s.image || matchedAdminCat.image,
+        matchKeywords: [s.name.toLowerCase()],
+      }));
+    }
     if (hierarchy?.subCategories && hierarchy.subCategories.length > 0) {
       return hierarchy.subCategories;
     }
     return DEFAULT_ALL_SUBCATEGORIES;
-  }, [hierarchy]);
+  }, [matchedAdminCat, hierarchy]);
 
   const handleSubCategoryPress = (sub: OccasionSubCategory) => {
     router.push({
@@ -139,7 +172,10 @@ export default function SubcategoriesScreen() {
               name: sub.label,
               title: sub.label,
             });
-            const imageSource = photoRes.uri ? { uri: photoRes.uri } : photoRes.source;
+            const customUri = (sub as any).image;
+            const imageSource = customUri && typeof customUri === 'string' && (customUri.startsWith('http://') || customUri.startsWith('https://'))
+              ? { uri: customUri }
+              : (photoRes.uri ? { uri: photoRes.uri } : photoRes.source);
 
             return (
               <TouchableOpacity

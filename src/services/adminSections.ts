@@ -69,6 +69,16 @@ export interface AdminCustomSection {
   items: AdminSectionItem[];
 }
 
+export interface AdminSubCategory {
+  id: string;
+  name: string;
+  tagline?: string;
+  image?: string;
+  icon?: string;
+  categoryKey?: string;
+  order?: number;
+}
+
 export interface AdminCustomCategory {
   id: string;
   name: string;
@@ -76,6 +86,7 @@ export interface AdminCustomCategory {
   tag?: string;
   order?: number;
   createdAt: string;
+  subCategories?: AdminSubCategory[];
   items: AdminSectionItem[];
 }
 
@@ -452,6 +463,66 @@ export async function deleteAdminCustomCategory(categoryId: string): Promise<Adm
   }
   const current = await getAdminCustomCategories();
   const updated = current.filter((c) => c.id !== categoryId);
+  await AsyncStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(updated));
+  return updated;
+}
+
+export async function clearAdminCustomCategories(): Promise<AdminCustomCategory[]> {
+  try {
+    await apiClient.delete('/categories/clear/all');
+  } catch (err) {
+    console.warn('clearAdminCustomCategories backend error:', err);
+  }
+  await AsyncStorage.removeItem(CATEGORIES_STORAGE_KEY);
+  return [];
+}
+
+export async function saveAdminSubCategory(
+  categoryId: string,
+  subCategory: AdminSubCategory
+): Promise<AdminCustomCategory[]> {
+  try {
+    await apiClient.post(`/categories/${categoryId}/subcategories`, subCategory);
+  } catch (err) {
+    console.warn('saveAdminSubCategory backend error:', err);
+  }
+  const current = await getAdminCustomCategories();
+  const updated = current.map((c) => {
+    if (c.id === categoryId) {
+      const existingSubs = c.subCategories || [];
+      const subIdx = existingSubs.findIndex((s) => s.id === subCategory.id);
+      let newSubs: AdminSubCategory[];
+      if (subIdx >= 0) {
+        newSubs = [...existingSubs];
+        newSubs[subIdx] = subCategory;
+      } else {
+        newSubs = [...existingSubs, subCategory];
+      }
+      return { ...c, subCategories: newSubs };
+    }
+    return c;
+  });
+  await AsyncStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(updated));
+  return updated;
+}
+
+export async function deleteAdminSubCategory(
+  categoryId: string,
+  subCategoryId: string
+): Promise<AdminCustomCategory[]> {
+  try {
+    await apiClient.delete(`/categories/${categoryId}/subcategories/${subCategoryId}`);
+  } catch (err) {
+    console.warn('deleteAdminSubCategory backend error:', err);
+  }
+  const current = await getAdminCustomCategories();
+  const updated = current.map((c) => {
+    if (c.id === categoryId) {
+      const existingSubs = c.subCategories || [];
+      return { ...c, subCategories: existingSubs.filter((s) => s.id !== subCategoryId) };
+    }
+    return c;
+  });
   await AsyncStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(updated));
   return updated;
 }
